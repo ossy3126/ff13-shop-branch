@@ -539,7 +539,9 @@
       first: first, second: second, talSold: talSold, leftover: leftover,
       sellEff: res.sell, tailIgnored: ignored, tailsNeeded: tailsNeeded, short0: short0, stage0: res0.stage, shortSet: -res0.diff };
   }
-  function sellOn(i) { return !!S.sell[i] && !(i === 1 && calc9().talSold); }
+  // 9章で魔神のタリスマンを売ったかは、9章から引き継ぐときだけ反映する (手入力のときは11章のチェックで決める)
+  function talSold9() { return !!S.link && calc9().talSold; }
+  function sellOn(i) { return !!S.sell[i] && !(i === 1 && talSold9()); }
   function effBase11() { return S.link ? calc9().leftover : S.base11; }
   function sellSum() {
     var t = 0; SELL.forEach(function (s, i) { if (sellOn(i)) t += s[1]; });
@@ -838,7 +840,7 @@
     $('spicaHint').style.display = S.m9 ? 'none' : '';
     $('row9spica').style.display = S.m9 ? 'none' : '';
     $('in9fix').textContent = fixed9().toLocaleString() + ' Gil';
-    var tsold = calc9().talSold;
+    var tsold = talSold9();
     document.querySelectorAll('[data-sell]').forEach(function (el) { var i = +el.getAttribute('data-sell'); el.checked = sellOn(i); el.disabled = (i === 1 && tsold); });
     $('talNote').textContent = tsold ? '← 9章で売却済み' : '';
     document.querySelectorAll('#bioSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-bio') === S.bio); });
@@ -885,7 +887,8 @@
 
   /* ---------- イベント ---------- */
   var resetTimer = null;
-  function takeManual() { if (S.link) { S.base11 = effBase11(); S.link = false; } }
+  // 手入力に切り替えるとき: 9章の余りを入力欄に写し、9章でタリスマンを売っていたら11章のタリスマンのチェックを外しておく
+  function takeManual() { if (S.link) { var c = calc9(); S.base11 = c.leftover; if (c.talSold) S.sell[1] = 0; S.link = false; } }
 
   document.addEventListener('focusin', function (e) {
     var el = e.target;
@@ -894,16 +897,16 @@
   document.addEventListener('input', function (e) {
     var k = e.target.getAttribute && e.target.getAttribute('data-bind');
     if (!k) return;
-    if (k === 'base11') S.link = false;
+    if (k === 'base11' && S.link) { if (calc9().talSold) S.sell[1] = 0; S.link = false; }
     S[k] = num(e.target.value);
     render();
   });
   document.addEventListener('change', function (e) {
     var t = e.target, k = t.getAttribute('data-chk'), s = t.getAttribute('data-sell');
     if (k) {
+      if (k === 'link' && t.checked === false) { S.link = true; takeManual(); }
       S[k] = t.checked;
       if (k === 'ph7a' || k === 'ph9a') S.phoenix = Math.max(0, (S.phoenix || 0) + (t.checked ? 1 : -1));
-      if (k === 'link' && t.checked === false) S.base11 = effBase11();
       render();
     } else if (s !== null) { S.sell[+s] = t.checked ? 1 : 0; render(); }
     else if (t.id === 'sel11') { S.auto = false; S.sel = t.value; render(); }
