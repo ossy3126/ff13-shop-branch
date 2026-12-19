@@ -310,7 +310,7 @@
         </div>
         <div>
           <span class="lbl">&nbsp;</span>
-          <div class="note" style="padding:10px 0;">② セット (シャーマンサイン x1 + ポーション x31 = 4,550G) は常に購入前提です。①のあとに買えれば1回目、買えなければ2回目で判定します。セット全部は買えなくても、ポーション x31 (1,550G) だけ買える場合は、ポーションを1回目で買います (2回目はシャーマンサインだけ)。</div>
+          <div class="note" style="padding:10px 0;">基本は骨37です。② セット (シャーマンサイン x1 + ポーション x31 = 4,550G) は常に買う前提で、買う順番は右の「買う順番」に出ます。</div>
         </div>
       </div>
 
@@ -651,7 +651,7 @@
         '<div class="row tot"><span>小計</span><b>' + fmt(spent) + '</b></div>' +
         '<div class="row"><span class="note">1回目 終了後の所持ギル</span><b class="gold">' + fmt(r.income - spent) + '</b></div></div>';
       c2 = '<div class="step ok"><div class="step-h"><b>買う順番 (ポーションは最後)</b><span class="badge b-ok">2回目なし</span></div>' +
-        '<div class="row"><span>1. LENORAガレージ</span><span>売却・クランク軸</span></div>' +
+        '<div class="row"><span>1. LENORAガレージ</span><span>' + (S.m9 ? '売却 (怪魔の翼は残す)' : '売却') + ' → クランク軸</span></div>' +
         '<div class="row"><span>2. 生体素材けものや</span><span>' + BIOLAB[r.bioKey] + '</span></div>' +
         '<div class="row"><span>3. B＆W野外用品店</span><span>シャーマンサイン</span></div>' +
         '<div class="row"><span style="white-space:nowrap">4. ユニコーンマート</span><span>ポーション (上長押し)</span></div></div>';
@@ -662,9 +662,9 @@
     // ポーションを1回目で買えるとき: ユニコーン(売却+ポーション) → LENORA → けものや → B&W。買えないとき: LENORA(売却+クランク軸) → けものや
     var ord = '';
     if (!r.few && !A) {
-      var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [];
-      if (pot1) o.push(['ユニコーンマート', '売却 → ポーションx31']);
-      o.push(['LENORAガレージ', (pot1 ? '' : '売却 → ') + 'クランク軸x32']);
+      var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [], sellT = S.m9 ? '売却 (怪魔の翼は残す)' : '売却';
+      if (pot1) o.push(['ユニコーンマート', sellT + ' → ポーションx31']);
+      o.push(['LENORAガレージ', (pot1 ? '' : sellT + ' → ') + 'クランク軸x32']);
       o.push(['生体素材けものや', r.bio.n]);
       if (sha1) o.push(['B＆W野外用品店', 'シャーマンサインx1']);
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">店の移動 ' + (pot1 ? (sha1 ? 5 : 3) : 3) + '回</span></div>' +
