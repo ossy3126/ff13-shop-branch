@@ -393,11 +393,6 @@
 
   <!-- ========== 11章 ========== -->
   <div id="pane11" class="pane">
-    <div class="card">
-      <h1>11章 マハーバラ坑道 買い物分岐判定</h1>
-      <div class="note">9章の買い物後の所持ギル + 売却品から、買える一番上のルートを判定します</div>
-    </div>
-
     <div class="grid split11">
       <div class="card" style="margin-bottom:0;">
         <div class="sec">9章 買い物後の所持ギル</div>
@@ -405,7 +400,7 @@
         <div id="linkNote" class="note" style="margin-bottom:8px;"></div>
         <input type="number" inputmode="numeric" data-bind="base11" step="10" id="base11">
 
-        <div class="quick" style="grid-template-columns:repeat(3,1fr);">
+        <div class="quick" id="quick11" style="grid-template-columns:repeat(3,1fr);">
           <button class="q" data-gil="500">+500</button>
           <button class="q" data-gil="2500">+2.5k</button>
           <button class="q" data-gil="10000">+10k</button>
@@ -428,19 +423,17 @@
         </div>
 
         <label class="chk"><input type="checkbox" data-chk="auto"> <span>最上位チャートを自動判定</span></label>
-        <select id="sel11"></select>
+        <select id="sel11" style="display:none;"></select>
       </div>
 
       <div class="col11">
       <div class="card" style="margin-bottom:12px;display:flex;flex-direction:column;">
-        <div class="row"><span class="note">判定結果</span><span id="badge11" class="badge"></span></div>
-        <div id="title11" style="font-size:24px;font-weight:800;color:var(--accent);margin-bottom:8px;"></div>
+        <span id="badge11" class="badge" style="display:none;"></span><div id="title11" style="display:none;"></div>
         <div id="box11" class="box ok" style="padding:12px;">
-          <div id="box11t" style="font-weight:700;margin-bottom:2px;"></div>
-          <div id="box11s" style="font-size:13px;"></div>
+          <div class="row" style="margin:0;"><b id="box11t" style="font-size:24px;"></b><b id="box11s" style="font-size:18px;"></b></div>
         </div>
         <div id="order11" style="margin-top:12px;"></div>
-        <div class="sec">購入リスト</div>
+        <details class="fold" style="margin-top:10px;"><summary>購入リスト (金額) を見る</summary>
         <table>
           <thead><tr><th>素材 / 固定枠</th><th class="c">数量</th><th class="r">小計</th></tr></thead>
           <tbody id="tb11"></tbody>
@@ -449,11 +442,10 @@
           <span class="note">必要合計 <b id="req11" style="color:var(--text);"></b></span>
           <span class="note">固定枠 24,500G 含む</span>
         </div>
-      </div>
-
-      <div class="card" style="margin-bottom:0;">
-        <div class="sec">全分岐パターン (タップで選択)</div>
-        <div id="pats"></div>
+        </details>
+        <details class="fold" style="margin-top:6px;"><summary>全ルートの一覧を見る (押すとそのルートを表示)</summary>
+        <div id="pats" style="margin-top:8px;"></div>
+        </details>
       </div>
       </div>
     </div>
@@ -879,7 +871,7 @@
     var idx = PAT.indexOf(cur), msg;
     if (ok) {
       $('box11t').textContent = cur.lab + ' で買えます';
-      msg = '買った後の余り: ' + fmt(total - cur.t);
+      msg = '余り ' + fmt(total - cur.t);
     } else {
       $('box11t').textContent = cur.lab + ' は買えません';
       msg = 'あと ' + fmt(cur.t - total) + ' 不足';
@@ -896,12 +888,14 @@
     // 買う順番 (メモの11章の手順: LENORA［↑］で売却 → 超伝導体、けものや［↑2］、B&W［↑3］)
     var mats = [['［1］呪われた牙', cur.fang], ['［4］極太の骨', cur.bone], ['［7］蛇蝎の尾', cur.tail], ['［9］彩りゼリー', cur.jelly]].filter(function (x) { return x[1] > 0; })
       .map(function (x) { return '<span style="white-space:nowrap">' + x[0] + 'x' + x[1] + '</span>'; }).join('<br>');
-    $('order11').innerHTML = '<div class="step ' + (ok ? 'ok' : 'ng') + '"><div class="step-h"><b>買う順番 (' + cur.lab + ')</b><span class="badge ' + (ok ? 'b-ok' : 'b-ng') + '">' + (ok ? '購入可' : 'あと ' + fmt(cur.t - total) + ' 不足') + '</span></div>' +
+    $('order11').innerHTML = '<div class="step ' + (ok ? 'ok' : 'ng') + '"><div class="step-h"><b>買う順番</b><span></span></div>' +
       '<div class="row"><span style="white-space:nowrap">1. LENORAガレージ <b class="gold">［↑］</b></span><span>売却 → 超伝導体x' + cur.cond + '</span></div>' +
       '<div class="row" style="align-items:flex-start;"><span style="white-space:nowrap">2. 生体素材けものや <b class="gold">［↑2］</b></span><span style="text-align:right;line-height:1.7;">' + mats + '</span></div>' +
       '<div class="row" style="align-items:flex-start;"><span style="white-space:nowrap">3. B＆W野外用品店 <b class="gold">［↑3］</b></span><span style="text-align:right;line-height:1.7;"><span style="white-space:nowrap">ブラックベルト (R↑1)</span><br><span style="white-space:nowrap">ウォリアーリストx2 (↑4)</span></span></div>' +
       (cur.jelly > 0 ? '<div class="note" style="margin-top:4px;">4種類とも買うので、テージンタワーのけものやはカット</div>' : '') +
       '<div class="note" style="margin-top:4px;">売却: 装備していない武器・アクセサリ、超伝導体以外の素材<br>［ ］の数字は店の中での並び順</div></div>';
+
+    $('quick11').style.display = S.link ? 'none' : '';
 
     var ph = '';
     PAT.forEach(function (p) {
