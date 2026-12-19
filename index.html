@@ -301,10 +301,11 @@
       <div class="sec" style="margin-top:16px;">購入設定</div>
       <div class="grid" style="margin-bottom:12px;">
         <div>
-          <span class="lbl">極太の骨 / 呪われた牙 (どちらか固定)</span>
+          <span class="lbl">極太の骨 / 呪われた牙 (どれか固定)</span>
           <div class="seg" id="bioSeg">
             <button data-bio="hone">骨37 (2,960G)</button>
             <button data-bio="kiba">牙39 (3,120G)</button>
+            <button data-bio="kiba41" title="店の一番上にあり、選んでから十字キー上4回で41個になる (入力が一番少ない)">牙41 (3,280G)</button>
           </div>
         </div>
         <div>
@@ -477,7 +478,9 @@
   var C = { fixed: 20275, spica: 7250, oil: 1320, crank: 26880, shaman: 3000, potion: 1550, set: 4550, tal: 6000, kaima: 1350, gyro: 330, piezo: 420 };
   // 買い物前: プレミアム 7章7体+9章6体=13、クレジット 9章6体 / ブリッジ: プレミアム最大7、クレジット最大8、輝コバルト最大1 (個別の上限のみ)
   var MAXD = { prem: 13, cred: 6, rp: 7, rc: 8, rcb: 1 };
-  var BIO = { hone: { n: '極太の骨x37', c: 2960 }, kiba: { n: '呪われた牙x39', c: 3120 } };
+  var BIO = { hone: { n: '極太の骨x37', c: 2960 }, kiba: { n: '呪われた牙x39', c: 3120 },
+    kiba41: { n: '呪われた牙x41', c: 3280 } }; // 牙41: 店の一番上にあり、選んでから十字キー上4回で41個になる (入力が一番少ない)。ギルに余裕があるとき用
+  var BIOLAB = { hone: '骨37', kiba: '牙39', kiba41: '牙41' };
   var SELL = [['精霊の指輪', 60000], ['魔神のタリスマン', 6000], ['テトラクラウン', 15000],
               ['アリカント', 9000], ['妖魔の呪印', 12500], ['オートクレール', 10000]];
   var PAT = [
@@ -617,9 +620,9 @@
     else c2 += '<div class="row"><span>シャーマンサインx1 + ポーションx31</span><span>' + fmt(C.set) + '</span></div>';
     if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.stage === 'D' ? 'タリスマンを売っても足りません' : '2回目 終了後の所持ギル') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? (when === 'first' ? '余り ' : '') + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
     c2 += '</div>';
-    var alt = ['hone', 'kiba'].map(function (k) {
+    var alt = ['hone', 'kiba', 'kiba41'].map(function (k) {
       var x = r.income - (C.crank + BIO[k].c);
-      return (k === 'hone' ? '骨37の場合' : '牙39の場合') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
+      return (k === S.bio ? '<b>' : '') + BIOLAB[k] + 'の場合' + (k === S.bio ? ' (選択中)</b>' : '') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
     });
     $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
