@@ -395,7 +395,7 @@
   <div id="pane11" class="pane">
     <div class="card">
       <h1>11章 マハーバラ坑道 買い物分岐判定</h1>
-      <div class="note">9章の買い物後の所持ギル + 売却品から、到達できる最上位チャートを判定します</div>
+      <div class="note">9章の買い物後の所持ギル + 売却品から、買える一番上のルートを判定します</div>
     </div>
 
     <div class="grid split11">
@@ -438,7 +438,6 @@
         <div id="box11" class="box ok" style="padding:12px;">
           <div id="box11t" style="font-weight:700;margin-bottom:2px;"></div>
           <div id="box11s" style="font-size:13px;"></div>
-          <div class="bar"><i id="bar11"></i></div>
         </div>
         <div id="order11" style="margin-top:12px;"></div>
         <div class="sec">購入リスト</div>
@@ -874,20 +873,18 @@
     $('title11').textContent = cur.lab;
     $('req11').textContent = fmt(cur.t);
     var ok = total >= cur.t;
-    $('badge11').textContent = ok ? '達成可能' : '資金不足';
+    $('badge11').textContent = ok ? '購入可' : '資金不足';
     $('badge11').className = 'badge ' + (ok ? 'b-ok' : 'b-ng');
     $('box11').className = 'box ' + (ok ? 'ok' : 'ng');
     var idx = PAT.indexOf(cur), msg;
     if (ok) {
-      $('box11t').textContent = cur.lab + ' 到達可能 (余り ' + fmt(total - cur.t) + ')';
-      msg = idx < PAT.length - 1 ? '上位 ' + PAT[idx + 1].lab + ' まであと ' + fmt(PAT[idx + 1].t - total) : '最上位チャートです';
+      $('box11t').textContent = cur.lab + ' で買えます';
+      msg = '買った後の余り: ' + fmt(total - cur.t);
     } else {
-      $('box11t').textContent = cur.lab + ' 未達';
+      $('box11t').textContent = cur.lab + ' は買えません';
       msg = 'あと ' + fmt(cur.t - total) + ' 不足';
     }
     $('box11s').textContent = msg;
-    var goal = ok && idx < PAT.length - 1 ? PAT[idx + 1].t : cur.t;
-    $('bar11').style.width = Math.min(100, total / goal * 100) + '%';
 
     var rows = [['超伝導体 (840G)', cur.cond, 840], ['呪われた牙 (80G)', cur.fang, 80], ['極太の骨 (80G)', cur.bone, 80],
                 ['蛇蝎の尾 (80G)', cur.tail, 80], ['彩りゼリー (80G)', cur.jelly, 80]];
@@ -979,9 +976,8 @@
       else { gc = 'ng'; gm = '魔神のタリスマン売却でも不足'; gs = '11章へ ' + sfmt(r.leftover); }
     } else {
       var t11 = total11(), b11 = best(t11), i11 = b11 ? PAT.indexOf(b11) : -1;
-      if (!b11) { gc = 'ng'; gm = PAT[0].lab + ' 未達'; gs = 'あと ' + fmt(PAT[0].t - t11); }
-      else if (i11 === PAT.length - 1) { gc = 'ok'; gm = b11.lab + ' 到達可能'; gs = '最上位チャートです'; }
-      else { gc = 'ok'; gm = b11.lab + ' 到達可能'; gs = PAT[i11 + 1].lab + ' まであと ' + fmt(PAT[i11 + 1].t - t11); }
+      if (!b11) { gc = 'ng'; gm = PAT[0].lab + ' も買えません'; gs = 'あと ' + fmt(PAT[0].t - t11) + ' 不足'; }
+      else { gc = 'ok'; gm = b11.lab + ' で買えます'; gs = '余り ' + fmt(t11 - b11.t); }
     }
     gn.className = gc; gn.innerHTML = gm + '<small>' + gs + '</small>';
     $('helpText').textContent = is9 ? '買い物分岐 ｜ 9章の買い物ギルを判定' : '買い物分岐 ｜ 11章の到達チャートを判定';
