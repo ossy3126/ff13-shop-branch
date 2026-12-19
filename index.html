@@ -307,7 +307,6 @@
             <button data-bio="kiba">牙39 (3,120G)</button>
           </div>
           <div class="note" id="bioNote" style="margin-top:6px;"></div>
-          <label class="opt" id="no41row" style="margin:6px 0 0;display:none;"><span>牙41を使わない</span><input type="checkbox" data-chk="no41"></label>
         </div>
         <div>
           <span class="lbl">&nbsp;</span>
@@ -324,6 +323,7 @@
         <div id="st9next" class="note" style="margin-top:6px;color:inherit;opacity:.85;"></div>
       </div>
 
+      <label class="opt" id="no41row" style="margin:8px 0 0;display:none;"><span>牙41を使わない <span class="note" id="no41note"></span></span><input type="checkbox" data-chk="no41"></label>
       <div id="meter9"></div>
 
       <div id="route9"></div>
@@ -868,7 +868,8 @@
     // 牙41の案内と「牙41を使わない」のチェックは、牙41で買えるとき (ギルに余裕があるとき) だけ出す
     var can41 = calc9raw('kiba41').stage0 === 'B';
     $('no41row').style.display = can41 ? '' : 'none';
-    $('bioNote').innerHTML = !can41 ? '' : S.no41 ? '牙41でも買えますが、使わない設定です。' : '<b>ギルに余裕があるので、牙41 (3,280G) で計算しています。</b>';
+    $('bioNote').innerHTML = '';
+    $('no41note').textContent = !can41 ? '' : S.no41 ? '(牙41でも買えますが、' + BIOLAB[S.bio === 'kiba' ? 'kiba' : 'hone'] + 'で計算しています)' : '(チェックすると、' + BIOLAB[S.bio === 'kiba' ? 'kiba' : 'hone'] + 'で計算します)';
     document.querySelectorAll('#bioSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-bio') === S.bio); });
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === S.tab); });
     $('pane9').classList.toggle('on', S.tab === '9' || S.tab === '9m');
