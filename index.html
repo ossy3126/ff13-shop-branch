@@ -301,11 +301,10 @@
       <div class="sec" style="margin-top:16px;">購入設定</div>
       <div class="grid" style="margin-bottom:12px;">
         <div>
-          <span class="lbl">極太の骨 / 呪われた牙 (どれか固定)</span>
+          <span class="lbl">極太の骨 / 呪われた牙 (どちらか固定)</span>
           <div class="seg" id="bioSeg">
             <button data-bio="hone">骨37 (2,960G)</button>
             <button data-bio="kiba">牙39 (3,120G)</button>
-            <button data-bio="kiba41" title="店の一番上にあり、選んでから十字キー上4回で41個になる (入力が一番少ない)">牙41 (3,280G)</button>
           </div>
           <div class="note" id="bioNote" style="margin-top:6px;"></div>
         </div>
@@ -495,7 +494,7 @@
     { id: 'P8', t: 126180, cond: 94, fang: 81, bone: 81, tail: 81, jelly: 41 }
   ];
   function defaults() {
-    return { tab: '9', m9: false, bio: 'hone', bioBase: 'hone', oil: false, spica: false, set: true, ph7a: false, ph9a: false,
+    return { tab: '9', m9: false, bio: 'hone', oil: false, spica: false, set: true, ph7a: false, ph9a: false,
       base9: 5000, cred: 0, prem: 0, gyro: false, piezo: false, phoenix: 0, phoenixSell: 0,
       link: true, base11: 0, sell: [1,1,1,1,1,1], rc: 0, rp: 0, rcb: 0, auto: true, sel: 'P1' };
   }
@@ -518,12 +517,12 @@
   function lowe() { return S.gyro ? C.gyro : S.piezo ? C.piezo : 0; }
   function spicaOn() { return !S.m9 && !!S.spica; }
   function fixed9() { return C.fixed + (S.m9 ? C.spica - C.kaima : 0); }
-  // 牙41は、買い物が1回で済む (①②とも1回目で買える) ときだけ使う。済まないときは、その前に選んでいた骨37か牙39で計算する
+  // 牙41 (店の一番上にあり、十字キー上4回で41個。入力が一番少ない) は選ぶ物ではなく、ギルに余裕があるときだけ自動で使う。
+  // 余裕がある = フェニ尾を売らなくても、①②とも1回目で買い切れる。そうでないときは、選んでいる骨37か牙39で計算する
   function calc9() {
-    if (S.bio !== 'kiba41') return calc9raw(S.bio);
     var r41 = calc9raw('kiba41');
-    if (r41.stage === 'B') return r41;
-    var fb = calc9raw(S.bioBase === 'kiba' ? 'kiba' : 'hone'); fb.no41 = true; return fb;
+    if (r41.stage0 === 'B') { r41.auto41 = true; return r41; }
+    return calc9raw(S.bio === 'kiba' ? 'kiba' : 'hone');
   }
   function calc9raw(bioKey) {
     var bio = BIO[bioKey];
@@ -596,7 +595,7 @@
         : '→ 売れるフェニ尾がなく、①に届きません';
       next += ' / 11章へは ' + sfmt(r.leftover) + ' で持ち越し';
     } else if (st === 'B') {
-      cls = 'ok'; sub = '1回目の買い物で全て購入できます'; badge = '1回で完了'; bcls = 'b-ok';
+      cls = 'ok'; sub = r.auto41 ? '牙41で買えます (1回目の買い物で全て購入できます)' : '1回目の買い物で全て購入できます'; badge = '1回で完了'; bcls = 'b-ok';
       main = '+' + fmt(r.diff); next = '→ 11章へ持ち越し: ' + fmt(r.leftover);
     } else if (st === 'C') {
       cls = 'warn'; sub = r.potFirst ? '1回目でポーションまで買えます → 2回目はシャーマンサインだけ' : '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
@@ -615,7 +614,7 @@
     var when = !S.set ? 'none' : A ? 'blocked' : (r.first.length ? 'first' : 'second');
     var c1 = '<div class="step ' + (A ? 'ng' : 'ok') + '"><div class="step-h"><b>① 1回目</b><span class="badge ' + (A ? 'b-ng' : 'b-ok') + '">' + (A ? '不足' : '購入可') + '</span></div>' +
       '<div class="row"><span>クランク軸x32</span><span>26,880 Gil</span></div>' +
-      '<div class="row"><span>' + r.bio.n + '</span><span>' + fmt(r.bio.c) + '</span></div>' +
+      '<div class="row"><span>' + r.bio.n + (r.auto41 ? ' <span class="badge b-ok">余裕あり</span>' : '') + '</span><span>' + fmt(r.bio.c) + '</span></div>' +
       (r.potFirst ? '<div class="row"><span>ポーションx31</span><span>' + fmt(C.potion) + '</span></div>' : '') +
       '<div class="row tot"><span>小計</span><b>' + fmt(r.must + (r.potFirst ? C.potion : 0)) + '</b></div>' +
       '<div class="row"><span class="note">1回目 終了後の所持ギル</span><b class="' + (after < 0 ? 'neg' : 'gold') + '">' + (after < 0 ? '−' : '') + fmt(after - (r.potFirst ? C.potion : 0)) + '</b></div></div>';
@@ -628,9 +627,9 @@
     else c2 += '<div class="row"><span>シャーマンサインx1 + ポーションx31</span><span>' + fmt(C.set) + '</span></div>';
     if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.stage === 'D' ? 'タリスマンを売っても足りません' : '2回目 終了後の所持ギル') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? (when === 'first' ? '余り ' : '') + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
     c2 += '</div>';
-    var alt = ['hone', 'kiba', 'kiba41'].map(function (k) {
+    var alt = ['hone', 'kiba', 'kiba41'].filter(function (k) { return k !== 'kiba41' || r.auto41; }).map(function (k) {
       var x = r.income - (C.crank + BIO[k].c);
-      return (k === r.bioKey ? '<b>' : '') + BIOLAB[k] + 'の場合' + (k === r.bioKey ? ' (計算中)</b>' : '') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (k === 'kiba41' && x < C.set ? ' → 1回で買い切れないので使わない' : x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
+      return (k === r.bioKey ? '<b>' : '') + BIOLAB[k] + 'の場合' + (k === r.bioKey ? ' (計算中)</b>' : '') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
     });
     $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
@@ -864,7 +863,8 @@
     var tsold = talSold9();
     document.querySelectorAll('[data-sell]').forEach(function (el) { var i = +el.getAttribute('data-sell'); el.checked = sellOn(i); el.disabled = (i === 1 && tsold); });
     $('talNote').textContent = tsold ? '← 9章で売却済み' : '';
-    $('bioNote').innerHTML = S.bio !== 'kiba41' ? '牙41は、買い物が1回で済むときだけ使います。' : calc9().no41 ? '<b style="color:#ffb3b3;">牙41は使えません (1回で買い切れない)。' + BIOLAB[calc9().bioKey] + 'で計算しています。</b>' : '<b>牙41で、1回で買い切れます。</b>';
+    if (S.bio !== 'hone' && S.bio !== 'kiba') S.bio = S.bioBase === 'kiba' ? 'kiba' : 'hone'; // 以前の版で牙41を選んだまま保存されていた場合
+    $('bioNote').innerHTML = calc9().auto41 ? '<b>ギルに余裕があるので、牙41 (3,280G) で計算しています。</b>' : 'ギルに余裕があるとき (1回で全部買えるとき) は、自動で牙41にします。';
     document.querySelectorAll('#bioSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-bio') === S.bio); });
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === S.tab); });
     $('pane9').classList.toggle('on', S.tab === '9' || S.tab === '9m');
@@ -944,7 +944,7 @@
       S.phoenixSell = Math.min(cs, want); render(); return;
     }
     if (t.hasAttribute('data-phmax')) { S.phoenixSell = Math.max(0, phOwned() - KEEP); render(); return; }
-    if (t.hasAttribute('data-bio')) { var nb = t.getAttribute('data-bio'); if (nb === 'kiba41') { if (S.bio !== 'kiba41') S.bioBase = S.bio; } else S.bioBase = nb; S.bio = nb; render(); return; }
+    if (t.hasAttribute('data-bio')) { S.bio = t.getAttribute('data-bio'); render(); return; }
     if (t.hasAttribute('data-set')) { var sv = t.getAttribute('data-set').split(':'); S[sv[0]] = parseInt(sv[1], 10) || 0; render(); return; }
     if (t.hasAttribute('data-add')) {
       var a = t.getAttribute('data-add').split(':');
