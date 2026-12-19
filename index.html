@@ -588,8 +588,8 @@
       cls = 'ok'; sub = '1回目の買い物で全て購入できます'; badge = '1回で完了'; bcls = 'b-ok';
       main = '+' + fmt(r.diff); next = '→ 11章へ持ち越し: ' + fmt(r.leftover);
     } else if (st === 'C') {
-      cls = 'warn'; sub = '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
-      main = '−' + fmt(r.diff); next = '→ 魔神のタリスマン (+6,000G) を売って補填 / 11章へ持ち越し: ' + fmt(r.leftover) + (r.potFirst ? ' / ポーションx31は1回目で買えます (2回目はシャーマンサインだけ)' : '');
+      cls = 'warn'; sub = r.potFirst ? '1回目でポーションまで買えます → 2回目はシャーマンサインだけ' : '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
+      main = '−' + fmt(r.diff); next = '→ 魔神のタリスマン (+6,000G) を売って補填 / 11章へ持ち越し: ' + fmt(r.leftover);
     } else {
       cls = 'ng'; sub = '魔神のタリスマンを売却しても足りません'; badge = '不足'; bcls = 'b-ng';
       main = '−' + fmt(r.diff + C.tal); next = '→ タリスマン売却後も不足 / 11章へは ' + sfmt(r.leftover) + ' で持ち越し (選択購入を減らすかオイル回収を検討)';
@@ -605,18 +605,17 @@
     var c1 = '<div class="step ' + (A ? 'ng' : 'ok') + '"><div class="step-h"><b>① 1回目</b><span class="badge ' + (A ? 'b-ng' : 'b-ok') + '">' + (A ? '不足' : '購入可') + '</span></div>' +
       '<div class="row"><span>クランク軸x32</span><span>26,880 Gil</span></div>' +
       '<div class="row"><span>' + r.bio.n + '</span><span>' + fmt(r.bio.c) + '</span></div>' +
-      '<div class="row tot"><span>小計</span><b>' + fmt(r.must) + '</b></div>' +
-      '<div class="row"><span class="note">① 終了後の所持ギル</span><b class="' + (after < 0 ? 'neg' : 'gold') + '">' + (after < 0 ? '−' : '') + fmt(after) + '</b></div>' +
-      (r.potFirst ? '<div class="row"><span>ポーションx31 <span class="badge b-ok">1回目で購入</span></span><span>' + fmt(C.potion) + '</span></div>' +
-        '<div class="row"><span class="note">ポーション購入後の所持ギル</span><b class="gold">' + fmt(after - C.potion) + '</b></div>' : '') + '</div>';
+      (r.potFirst ? '<div class="row"><span>ポーションx31</span><span>' + fmt(C.potion) + '</span></div>' : '') +
+      '<div class="row tot"><span>小計</span><b>' + fmt(r.must + (r.potFirst ? C.potion : 0)) + '</b></div>' +
+      '<div class="row"><span class="note">1回目 終了後の所持ギル</span><b class="' + (after < 0 ? 'neg' : 'gold') + '">' + (after < 0 ? '−' : '') + fmt(after - (r.potFirst ? C.potion : 0)) + '</b></div></div>';
     var cls2 = { none: '', blocked: 'ng', first: 'ok', second: 'warn' }[when];
     var bd2 = { none: '<span class="badge b-mute">購入しない</span>', blocked: '<span class="badge b-ng">①が先</span>',
       first: '<span class="badge b-ok">1回目で購入</span>', second: '<span class="badge b-warn">2回目へ</span>' }[when];
     var c2 = '<div class="step ' + cls2 + (S.set ? '' : ' mute') + '"><div class="step-h"><b>② ' + (when === 'second' ? '2回目' : 'セット') + '</b>' + bd2 + '</div>';
     if (r.talSold) c2 += '<div class="row"><span>魔神のタリスマン売却</span><b class="gold">+' + C.tal.toLocaleString() + ' Gil</b></div>';
-    if (r.potFirst) c2 += '<div class="row"><span>シャーマンサインx1</span><span>' + fmt(C.shaman) + '</span></div><div class="row"><span class="note">ポーションx31 は1回目で購入</span><span class="note">' + fmt(C.potion) + '</span></div>';
+    if (r.potFirst) c2 += '<div class="row"><span>シャーマンサインx1</span><span>' + fmt(C.shaman) + '</span></div>';
     else c2 += '<div class="row"><span>シャーマンサインx1 + ポーションx31</span><span>' + fmt(C.set) + '</span></div>';
-    if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.potFirst ? '① 後の余りではポーションだけ買えます' : '① 後の余りでは足りません') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? '余り ' + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
+    if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.potFirst ? 'ポーションは1回目で購入済み' : '① 後の余りでは足りません') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? '余り ' + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
     c2 += '</div>';
     var alt = ['hone', 'kiba'].map(function (k) {
       var x = r.income - (C.crank + BIO[k].c);
@@ -874,7 +873,7 @@
     if (is9) {
       var r = calc9();
       if (r.stage === 'B') { gc = 'ok'; gm = '1回目で完了'; gs = '余り ' + fmt(r.diff); }
-      else if (r.stage === 'C') { gc = 'warn'; gm = '2回目の買い物が必要'; gs = 'タリスマン売却後 余り ' + fmt(r.leftover); }
+      else if (r.stage === 'C') { gc = 'warn'; gm = r.potFirst ? '2回目はシャーマンサインだけ' : '2回目の買い物が必要'; gs = (r.potFirst ? 'ポーションは1回目 / ' : '') + 'タリスマン売却後 余り ' + fmt(r.leftover); }
       else if (r.stage === 'A') { gc = 'ng'; gm = '①に届きません'; gs = '11章へ ' + sfmt(r.leftover); }
       else { gc = 'ng'; gm = 'タリスマン売却でも不足'; gs = '11章へ ' + sfmt(r.leftover); }
     } else {
