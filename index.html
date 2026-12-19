@@ -683,11 +683,11 @@
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (ポーションは最後)</b><span class="badge b-ok">2回目なし</span></div>' + of.h + '</div>';
     } else if (!A) {
       var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [];
-      if (pot1) o.push(['uni', sellT + ' → ポーションx31 (上3回)']);
+      if (pot1) o.push(['uni', sellT + ' → ポーションx31']);
       o.push(['len', (pot1 ? '' : sellT + ' → ') + 'クランク軸x32']);
       o.push(['kemo', bioT]);
       if (sha1) o.push(['bw', 'シャーマンサインx1']);
-      var o1 = orows(o), o2 = orows(pot1 ? [['bw', '魔神のタリスマン売却 → シャーマンサインx1']] : [['uni', '魔神のタリスマン売却 → ポーションx31 (上3回)'], ['bw', 'シャーマンサインx1']]);
+      var o1 = orows(o), o2 = orows(pot1 ? [['bw', '魔神のタリスマン売却 → シャーマンサインx1']] : [['uni', '魔神のタリスマン売却 → ポーションx31'], ['bw', 'シャーマンサインx1']]);
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">カーソル ' + o1.n + '回</span></div>' + o1.h +
         (S.set && !sha1 ? '<div class="row tot"><b>買う順番 (2回目・カラヴィンカ2回目の後)</b><span class="badge b-warn">魔神のタリスマン売却</span></div>' + o2.h : '') + '</div>';
     }
