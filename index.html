@@ -676,18 +676,18 @@
         s += '<div class="row"><span style="white-space:nowrap">' + (i + 1) + '. ' + SNAME[x[0]] + ' <b class="gold">' + m.t + '</b></span><span>' + x[1] + '</span></div>'; });
       return { h: s, n: cnt }; }
     var sellT = S.m9 ? '売却 (怪魔の翼は残す)' : '売却';
-    var bioT = r.bio.n + (r.bioKey === 'kiba41' ? ' (一番上・上4回)' : r.bioKey === 'kiba' ? ' (一番上・上4回→左2回)' : '');
+    var bioT = r.bio.n + (r.bioKey === 'hone' ? '' : ' (一番上)'); // 場所だけを書く。個数の入力は書かない (骨の場所は未確認なので出さない)
     var ord = '';
     if (r.few) {
-      var of = orows([['len', sellT + ' → クランク軸x32'], ['kemo', bioT], ['bw', 'シャーマンサインx1'], ['uni', 'ポーションx' + r.fewN + ' (上長押し)']]);
+      var of = orows([['len', sellT + ' → クランク軸x32'], ['kemo', bioT], ['bw', 'シャーマンサインx1'], ['uni', 'ポーションx' + r.fewN + ' (一番上・上長押し)']]);
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (ポーションは最後)</b><span class="badge b-ok">2回目なし</span></div>' + of.h + '</div>';
     } else if (!A) {
       var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [];
-      if (pot1) o.push(['uni', sellT + ' → ポーションx31']);
+      if (pot1) o.push(['uni', sellT + ' → ポーションx31 (一番上)']);
       o.push(['len', (pot1 ? '' : sellT + ' → ') + 'クランク軸x32']);
       o.push(['kemo', bioT]);
       if (sha1) o.push(['bw', 'シャーマンサインx1']);
-      var o1 = orows(o), o2 = orows(pot1 ? [['bw', '魔神のタリスマン売却 → シャーマンサインx1']] : [['uni', '魔神のタリスマン売却 → ポーションx31'], ['bw', 'シャーマンサインx1']]);
+      var o1 = orows(o), o2 = orows(pot1 ? [['bw', '魔神のタリスマン売却 → シャーマンサインx1']] : [['uni', '魔神のタリスマン売却 → ポーションx31 (一番上)'], ['bw', 'シャーマンサインx1']]);
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">カーソル ' + o1.n + '回</span></div>' + o1.h +
         (S.set && !sha1 ? '<div class="row tot"><b>買う順番 (2回目・カラヴィンカ2回目の後)</b><span class="badge b-warn">魔神のタリスマン売却</span></div>' + o2.h : '') + '</div>';
     }
