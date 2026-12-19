@@ -596,7 +596,7 @@
       next += ' / 11章へは ' + sfmt(r.leftover) + ' で持ち越し';
     } else if (st === 'B') {
       cls = 'ok'; sub = r.auto41 ? '牙41で買えます (1回目の買い物で全て購入できます)' : '1回目の買い物で全て購入できます'; badge = '1回で完了'; bcls = 'b-ok';
-      main = '+' + fmt(r.diff); next = '→ 11章へ持ち越し: ' + fmt(r.leftover);
+      main = '+' + fmt(r.diff); next = (r.auto41 ? '↑ 牙41で全部買った後の余りです (' + BIOLAB[S.bio] + 'で買うなら +' + fmt(r.diff + r.bio.c - BIO[S.bio].c) + ') ' : '') + '→ 11章へ持ち越し: ' + fmt(r.leftover);
     } else if (st === 'C') {
       cls = 'warn'; sub = r.potFirst ? '1回目でポーションまで買えます → 2回目はシャーマンサインだけ' : '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
       main = '−' + fmt(r.diff); next = (r.potFirst ? '↑ シャーマンサイン (3,000G) に足りない額です' : '↑ セット (4,550G) に足りない額です') + ' → 魔神のタリスマン (+6,000G) を売って、2回目に買います / 11章へ持ち越し: ' + fmt(r.leftover);
