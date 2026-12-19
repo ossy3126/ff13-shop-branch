@@ -275,6 +275,9 @@
         <div><span class="lbl">プレミアムチップ (@2,500G)</span>
           <div class="stepper"><button class="sbtn" data-add="prem:-1">−</button><input type="number" inputmode="numeric" data-bind="prem" min="0" max="13"><button class="sbtn" data-add="prem:1">＋</button><button class="sbtn" data-set="prem:0" style="font-size:12px;" title="0個にする">0</button></div></div>
       </div>
+      <span class="lbl" style="display:block;margin:8px 0 2px;">8章 レーヴェのドロップ (どちらか1個まで)</span>
+      <label class="opt" style="margin:2px 0;"><span>ジャイロセンサー (+330G)</span><input type="checkbox" data-chk="gyro"></label>
+      <label class="opt" style="margin:2px 0 6px;"><span>圧電素子 (+420G)</span><input type="checkbox" data-chk="piezo"></label>
       <label class="opt" style="margin:6px 0 4px;"><span>シリコンオイル回収 (+1,320G)</span><input type="checkbox" data-chk="oil"></label>
       <details class="fold" id="phFold"><summary id="phSum"></summary>
         <div class="note" id="phNote" style="margin:2px 0 8px;">フェニックスの尾の売却は、足りないときだけ使う手段です。通常は売却数を0のままにしてください。</div>
@@ -339,7 +342,7 @@
           <div class="row"><span>シリコンオイルx4</span><span id="in9oil"></span></div>
           <div class="row" id="row9spica"><span>スピカ売却</span><span id="in9spica"></span></div>
           <div class="row"><span>所持ギル</span><span id="in9base"></span></div>
-          <div class="row"><span>チップ・フェニ尾売却</span><span id="in9drop"></span></div>
+          <div class="row"><span>チップ・レーヴェのドロップ・フェニ尾売却</span><span id="in9drop"></span></div>
         </div>
         <div class="sub">
           <div class="row head"><span>購入必要額</span><span id="out9tot"></span></div>
@@ -470,7 +473,7 @@
 (function () {
   var KEY = 'ff13rta_v2';
   var KEEP = 2; // 売却せず残すフェニックスの尾の目安 (カラヴィンカ戦・バハムート戦で1個ずつ使う)
-  var C = { fixed: 20275, spica: 7250, oil: 1320, crank: 26880, shaman: 3000, potion: 1550, set: 4550, tal: 6000, kaima: 1350 };
+  var C = { fixed: 20275, spica: 7250, oil: 1320, crank: 26880, shaman: 3000, potion: 1550, set: 4550, tal: 6000, kaima: 1350, gyro: 330, piezo: 420 };
   // 買い物前: プレミアム 7章7体+9章6体=13、クレジット 9章6体 / ブリッジ: プレミアム最大7、クレジット最大8、輝コバルト最大1 (個別の上限のみ)
   var MAXD = { prem: 13, cred: 6, rp: 7, rc: 8, rcb: 1 };
   var BIO = { hone: { n: '極太の骨x37', c: 2960 }, kiba: { n: '呪われた牙x39', c: 3120 } };
@@ -488,7 +491,7 @@
   ];
   function defaults() {
     return { tab: '9', m9: false, bio: 'hone', oil: false, spica: false, set: true, ph7a: false, ph9a: false,
-      base9: 5000, cred: 0, prem: 0, phoenix: 0, phoenixSell: 0,
+      base9: 5000, cred: 0, prem: 0, gyro: false, piezo: false, phoenix: 0, phoenixSell: 0,
       link: true, base11: 0, sell: [1,1,1,1,1,1], rc: 0, rp: 0, rcb: 0, auto: true, sel: 'P1' };
   }
   var S = defaults();
@@ -506,6 +509,8 @@
   /* ---------- 計算 ---------- */
   PAT.forEach(function (p) { p.lab = 'ルート' + p.id.slice(1); });
   // 9章（医術改造）タブ：スピカ売却を確定売却に含め、怪魔の翼x9を売らない分を引く (スピカのチェックは使わない)
+  // 8章のボス、レーヴェのドロップ (1体なので、ジャイロセンサーか圧電素子のどちらか1個まで)
+  function lowe() { return S.gyro ? C.gyro : S.piezo ? C.piezo : 0; }
   function spicaOn() { return !S.m9 && !!S.spica; }
   function fixed9() { return C.fixed + (S.m9 ? C.spica - C.kaima : 0); }
   function calc9() {
@@ -513,7 +518,7 @@
     var must = C.crank + bio.c;
     var target = must + (S.set ? C.set : 0);
     function ev(sell) {
-      var drop = S.cred * 500 + S.prem * 2500 + sell * 500;
+      var drop = S.cred * 500 + S.prem * 2500 + lowe() + sell * 500;
       var noOil = fixed9() + S.base9 + drop + (spicaOn() ? C.spica : 0);
       var income = noOil + (S.oil ? C.oil : 0);
       var diff = income - target;
@@ -725,7 +730,7 @@
     $('oil9t').textContent = t; $('oil9s').textContent = s;
     (function () {
       // フェニ尾の個数も踏まえた、オイル回収の有無ごとの「1回目で完了できるか」
-      var base0 = fixed9() + S.base9 + S.cred * 500 + S.prem * 2500 + (spicaOn() ? C.spica : 0);
+      var base0 = fixed9() + S.base9 + S.cred * 500 + S.prem * 2500 + lowe() + (spicaOn() ? C.spica : 0);
       var cs = Math.max(0, phOwned() - KEEP);
       var nN = Math.ceil(Math.max(0, r.target - base0) / 500), nO = Math.ceil(Math.max(0, r.target - base0 - C.oil) / 500);
       function w(n) { return n === 0 ? '売却不要で1回目に完了' : n <= cs ? 'フェニ尾' + n + '個売却で1回目に完了' : '1回目は不足 (2回目の買い物)'; }
@@ -906,6 +911,8 @@
     if (k) {
       if (k === 'link' && t.checked === false) { S.link = true; takeManual(); }
       S[k] = t.checked;
+      if (t.checked && k === 'gyro') S.piezo = false;
+      if (t.checked && k === 'piezo') S.gyro = false;
       if (k === 'ph7a' || k === 'ph9a') S.phoenix = Math.max(0, (S.phoenix || 0) + (t.checked ? 1 : -1));
       render();
     } else if (s !== null) { S.sell[+s] = t.checked ? 1 : 0; render(); }
