@@ -307,7 +307,7 @@
             <button data-bio="kiba">牙39 (3,120G)</button>
           </div>
           <div class="note" id="bioNote" style="margin-top:6px;"></div>
-          <label class="opt" style="margin:6px 0 0;"><span>牙41を使わない</span><input type="checkbox" data-chk="no41"></label>
+          <label class="opt" id="no41row" style="margin:6px 0 0;display:none;"><span>牙41を使わない</span><input type="checkbox" data-chk="no41"></label>
         </div>
         <div>
           <span class="lbl">&nbsp;</span>
@@ -865,7 +865,10 @@
     document.querySelectorAll('[data-sell]').forEach(function (el) { var i = +el.getAttribute('data-sell'); el.checked = sellOn(i); el.disabled = (i === 1 && tsold); });
     $('talNote').textContent = tsold ? '← 9章で売却済み' : '';
     if (S.bio !== 'hone' && S.bio !== 'kiba') S.bio = S.bioBase === 'kiba' ? 'kiba' : 'hone'; // 以前の版で牙41を選んだまま保存されていた場合
-    $('bioNote').innerHTML = calc9().auto41 ? '<b>ギルに余裕があるので、牙41 (3,280G) で計算しています。</b>' : S.no41 ? (calc9raw('kiba41').stage0 === 'B' ? '牙41でも買えますが、使わない設定です。' : '牙41は使わない設定です。') : 'ギルに余裕があるとき (1回で全部買えるとき) は、自動で牙41にします。';
+    // 牙41の案内と「牙41を使わない」のチェックは、牙41で買えるとき (ギルに余裕があるとき) だけ出す
+    var can41 = calc9raw('kiba41').stage0 === 'B';
+    $('no41row').style.display = can41 ? '' : 'none';
+    $('bioNote').innerHTML = !can41 ? '' : S.no41 ? '牙41でも買えますが、使わない設定です。' : '<b>ギルに余裕があるので、牙41 (3,280G) で計算しています。</b>';
     document.querySelectorAll('#bioSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-bio') === S.bio); });
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === S.tab); });
     $('pane9').classList.toggle('on', S.tab === '9' || S.tab === '9m');
