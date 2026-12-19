@@ -622,7 +622,7 @@
 
     var A = r.stage === 'A', after = r.income - r.must;
     var when = !S.set ? 'none' : A ? 'blocked' : (r.first.length ? 'first' : 'second');
-    var c1 = '<div class="step ' + (A ? 'ng' : 'ok') + '"><div class="step-h"><b>① 1回目</b><span class="badge ' + (A ? 'b-ng' : 'b-ok') + '">' + (A ? '不足' : '購入可') + '</span></div>' +
+    var c1 = '<div class="step ' + (A ? 'ng' : 'ok') + '"><div class="step-h"><b>① 必須 (金額の内訳)</b><span class="badge ' + (A ? 'b-ng' : 'b-ok') + '">' + (A ? '不足' : '購入可') + '</span></div>' +
       '<div class="row"><span>クランク軸x32</span><span>26,880 Gil</span></div>' +
       '<div class="row"><span>' + r.bio.n + (r.auto41 ? ' <span class="badge b-ok">余裕あり</span>' : '') + '</span><span>' + fmt(r.bio.c) + '</span></div>' +
       (r.potFirst ? '<div class="row"><span>ポーションx31</span><span>' + fmt(C.potion) + '</span></div>' : '') +
@@ -658,7 +658,20 @@
     }
     $('few9row').style.display = r.fewN > 0 ? '' : 'none';
     $('few9note').textContent = r.fewN > 0 ? '(' + r.fewN + ' 個。ポーションは最後に買う)' : '';
-    $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
+    // 買う順番 (店の一覧は上から ユニコーン / … / B&W / … / けものや / … / LENORA。最初のカーソルはユニコーン。売却はどの店でもできる)
+    // ポーションを1回目で買えるとき: ユニコーン(売却+ポーション) → LENORA → けものや → B&W。買えないとき: LENORA(売却+クランク軸) → けものや
+    var ord = '';
+    if (!r.few && !A) {
+      var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [];
+      if (pot1) o.push(['ユニコーンマート', '売却 → ポーションx31']);
+      o.push(['LENORAガレージ', (pot1 ? '' : '売却 → ') + 'クランク軸x32']);
+      o.push(['生体素材けものや', r.bio.n]);
+      if (sha1) o.push(['B＆W野外用品店', 'シャーマンサインx1']);
+      ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">店の移動 ' + (pot1 ? (sha1 ? 5 : 3) : 3) + '回</span></div>' +
+        o.map(function (x, i) { return '<div class="row"><span style="white-space:nowrap">' + (i + 1) + '. ' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') +
+        (S.set && !sha1 ? '<div class="row"><span class="note">2回目 (カラヴィンカ2回目の後)</span><span class="note">' + (pot1 ? 'シャーマンサインx1' : 'シャーマンサインx1・ポーションx31') + '</span></div>' : '') + '</div>';
+    }
+    $('plan9').innerHTML = ord + '<div class="steps">' + c1 + c2 + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
     (function () {
       var ow = phOwned(), cs = Math.max(0, ow - KEEP), el = $('route9');
