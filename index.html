@@ -589,7 +589,7 @@
       main = '+' + fmt(r.diff); next = '→ 11章へ持ち越し: ' + fmt(r.leftover);
     } else if (st === 'C') {
       cls = 'warn'; sub = r.potFirst ? '1回目でポーションまで買えます → 2回目はシャーマンサインだけ' : '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
-      main = '−' + fmt(r.diff); next = '→ 魔神のタリスマン (+6,000G) を売って補填 / 11章へ持ち越し: ' + fmt(r.leftover);
+      main = '−' + fmt(r.diff); next = (r.potFirst ? '↑ シャーマンサイン (3,000G) に足りない額です' : '↑ セット (4,550G) に足りない額です') + ' → 魔神のタリスマン (+6,000G) を売って、2回目に買います / 11章へ持ち越し: ' + fmt(r.leftover);
     } else {
       cls = 'ng'; sub = '魔神のタリスマンを売却しても足りません'; badge = '不足'; bcls = 'b-ng';
       main = '−' + fmt(r.diff + C.tal); next = '→ タリスマン売却後も不足 / 11章へは ' + sfmt(r.leftover) + ' で持ち越し (選択購入を減らすかオイル回収を検討)';
@@ -615,13 +615,13 @@
     if (r.talSold) c2 += '<div class="row"><span>魔神のタリスマン売却</span><b class="gold">+' + C.tal.toLocaleString() + ' Gil</b></div>';
     if (r.potFirst) c2 += '<div class="row"><span>シャーマンサインx1</span><span>' + fmt(C.shaman) + '</span></div>';
     else c2 += '<div class="row"><span>シャーマンサインx1 + ポーションx31</span><span>' + fmt(C.set) + '</span></div>';
-    if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.potFirst ? 'ポーションは1回目で購入済み' : '① 後の余りでは足りません') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? '余り ' + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
+    if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.stage === 'D' ? 'タリスマンを売っても足りません' : '2回目 終了後の所持ギル') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? (when === 'first' ? '余り ' : '') + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
     c2 += '</div>';
     var alt = ['hone', 'kiba'].map(function (k) {
       var x = r.income - (C.crank + BIO[k].c);
-      return (k === 'hone' ? '骨37' : '牙39') + ' ①後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (不足)' : x >= C.set ? ' → 1回目で完了' : x >= C.potion ? ' → 2回目へ (ポーションは1回目)' : ' → 2回目へ');
+      return (k === 'hone' ? '骨37の場合' : '牙39の場合') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
     });
-    $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join(' ／ ') + '</div>' : '');
+    $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
     (function () {
       var ow = phOwned(), cs = Math.max(0, ow - KEEP), el = $('route9');
