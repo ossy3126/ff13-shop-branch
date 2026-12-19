@@ -325,6 +325,7 @@
 
       <label class="opt" id="no41row" style="margin:8px 0 0;display:none;"><span>牙41を使わない <span class="note" id="no41note"></span></span><input type="checkbox" data-chk="no41"></label>
       <label class="opt" id="few9row" style="margin:8px 0 0;display:none;"><span>ポーションを減らして1回で済ませる <span class="note" id="few9note"></span></span><input type="checkbox" data-chk="fewPot"></label>
+      <div id="plan9" style="margin-top:10px;"></div>
       <div id="meter9"></div>
 
       <div id="route9"></div>
@@ -335,9 +336,8 @@
         <div id="oil9p" style="font-size:13px;line-height:1.6;margin-top:4px;"></div>
       </div>
 
-      <div id="plan9"></div>
-
       <details class="fold"><summary>所持金・購入必要額の内訳を見る</summary>
+      <div id="plan9d" style="margin-top:8px;"></div>
       <div class="grid" style="margin-top:8px;">
         <div class="sub">
           <div class="row head"><span>所持金・売却額</span><span id="in9tot"></span></div>
@@ -675,21 +675,33 @@
     $('few9note').textContent = r.fewN > 0 ? '(' + r.fewN + ' 個。ポーションは最後に買う)' : '';
     // 買う順番 (店の一覧は上から ユニコーン / … / B&W / … / けものや / … / LENORA。最初のカーソルはユニコーン。売却はどの店でもできる)
     // ポーションを1回目で買えるとき: ユニコーン(売却+ポーション) → LENORA → けものや → B&W。買えないとき: LENORA(売却+クランク軸) → けものや
+    // 店の一覧 (上から)。最初のカーソルはユニコーン。上下どちらか近い方で動かす
+    var SHOPS = ['uni', 'up', 'pla', 'bw', 'mag', 'kemo', 'kou', 'len'];
+    var SNAME = { uni: 'ユニコーンマート', len: 'LENORAガレージ', kemo: '生体素材けものや', bw: 'B＆W野外用品店' };
+    function mv(a, b) { var n = SHOPS.length, up = (SHOPS.indexOf(a) - SHOPS.indexOf(b) + n) % n, dn = (n - up) % n;
+      return up === 0 ? { n: 0, t: '' } : up <= dn ? { n: up, t: '［↑' + (up > 1 ? up : '') + '］' } : { n: dn, t: '［↓' + (dn > 1 ? dn : '') + '］' }; }
+    function orows(list) { var cur = 'uni', cnt = 0, s = '';
+      list.forEach(function (x, i) { var m = mv(cur, x[0]); cnt += m.n; cur = x[0];
+        s += '<div class="row"><span style="white-space:nowrap">' + (i + 1) + '. ' + SNAME[x[0]] + ' <b class="gold">' + m.t + '</b></span><span>' + x[1] + '</span></div>'; });
+      return { h: s, n: cnt }; }
+    var sellT = S.m9 ? '売却 (怪魔の翼は残す)' : '売却';
+    var bioT = r.bio.n + (r.bioKey === 'kiba41' ? ' (一番上・上4回)' : r.bioKey === 'kiba' ? ' (一番上・上4回→左2回)' : '');
     var ord = '';
-    if (!r.few && !A) {
-      var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [], sellT = S.m9 ? '売却 (怪魔の翼は残す)' : '売却';
-      if (pot1) o.push(['ユニコーンマート', sellT + ' → ポーションx31']);
-      o.push(['LENORAガレージ', (pot1 ? '' : sellT + ' → ') + 'クランク軸x32']);
-      o.push(['生体素材けものや', r.bio.n]);
-      if (sha1) o.push(['B＆W野外用品店', 'シャーマンサインx1']);
-      ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">店の移動 ' + (pot1 ? (sha1 ? 5 : 3) : 3) + '回</span></div>' +
-        o.map(function (x, i) { return '<div class="row"><span style="white-space:nowrap">' + (i + 1) + '. ' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') +
-        (S.set && !sha1 ? '<div class="row tot"><b>買う順番 (2回目・カラヴィンカ2回目の後)</b><span class="badge b-warn">タリスマン売却</span></div>' +
-          (pot1 ? '<div class="row"><span style="white-space:nowrap">1. B＆W野外用品店</span><span>タリスマン売却 → シャーマンサインx1</span></div>'
-                : '<div class="row"><span style="white-space:nowrap">1. ユニコーンマート</span><span>タリスマン売却 → ポーションx31</span></div>' +
-                  '<div class="row"><span style="white-space:nowrap">2. B＆W野外用品店</span><span>シャーマンサインx1</span></div>') : '') + '</div>';
+    if (r.few) {
+      var of = orows([['len', sellT + ' → クランク軸x32'], ['kemo', bioT], ['bw', 'シャーマンサインx1'], ['uni', 'ポーションx' + r.fewN + ' (上長押し)']]);
+      ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (ポーションは最後)</b><span class="badge b-ok">2回目なし</span></div>' + of.h + '</div>';
+    } else if (!A) {
+      var pot1 = S.set && (when === 'first' || r.potFirst), sha1 = S.set && when === 'first', o = [];
+      if (pot1) o.push(['uni', sellT + ' → ポーションx31 (上3回)']);
+      o.push(['len', (pot1 ? '' : sellT + ' → ') + 'クランク軸x32']);
+      o.push(['kemo', bioT]);
+      if (sha1) o.push(['bw', 'シャーマンサインx1']);
+      var o1 = orows(o), o2 = orows(pot1 ? [['bw', 'タリスマン売却 → シャーマンサインx1']] : [['uni', 'タリスマン売却 → ポーションx31 (上3回)'], ['bw', 'シャーマンサインx1']]);
+      ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">カーソル ' + o1.n + '回</span></div>' + o1.h +
+        (S.set && !sha1 ? '<div class="row tot"><b>買う順番 (2回目・カラヴィンカ2回目の後)</b><span class="badge b-warn">タリスマン売却</span></div>' + o2.h : '') + '</div>';
     }
-    $('plan9').innerHTML = ord + '<div class="steps">' + c1 + c2 + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
+    $('plan9').innerHTML = ord;
+    $('plan9d').innerHTML = '<div class="steps">' + c1 + (r.few ? '' : c2) + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
     (function () {
       var ow = phOwned(), cs = Math.max(0, ow - KEEP), el = $('route9');
@@ -885,14 +897,14 @@
     $('tb11').innerHTML = h;
 
     // 買う順番 (メモの11章の手順: LENORA［↑］で売却 → 超伝導体、けものや［↑2］、B&W［↑3］)
-    var mats = [['呪われた牙', cur.fang], ['極太の骨', cur.bone], ['蛇蝎の尾', cur.tail], ['彩りゼリー', cur.jelly]].filter(function (x) { return x[1] > 0; })
+    var mats = [['［1］呪われた牙', cur.fang], ['［4］極太の骨', cur.bone], ['［7］蛇蝎の尾', cur.tail], ['［9］彩りゼリー', cur.jelly]].filter(function (x) { return x[1] > 0; })
       .map(function (x) { return x[0] + 'x' + x[1]; }).join(' → ');
     $('order11').innerHTML = '<div class="step ' + (ok ? 'ok' : 'ng') + '"><div class="step-h"><b>買う順番 (' + cur.lab + ')</b><span class="badge ' + (ok ? 'b-ok' : 'b-ng') + '">' + (ok ? '購入可' : 'あと ' + fmt(cur.t - total) + ' 不足') + '</span></div>' +
-      '<div class="row"><span style="white-space:nowrap">1. LENORAガレージ</span><span>売却 → 超伝導体x' + cur.cond + '</span></div>' +
-      '<div class="row"><span style="white-space:nowrap">2. 生体素材けものや</span><span>' + mats + '</span></div>' +
-      '<div class="row"><span style="white-space:nowrap">3. B＆W野外用品店</span><span>ブラックベルト → ウォリアーリストx2</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">1. LENORAガレージ <b class="gold">［↑］</b></span><span>売却 → 超伝導体x' + cur.cond + '</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">2. 生体素材けものや <b class="gold">［↑2］</b></span><span>' + mats + '</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">3. B＆W野外用品店 <b class="gold">［↑3］</b></span><span>ブラックベルト (R↑1) → ウォリアーリストx2 (↑4)</span></div>' +
       (cur.jelly > 0 ? '<div class="row"><span class="note">4種類とも買うので、テージンタワーのけものやはカット</span><span></span></div>' : '') +
-      '<div class="row"><span class="note">売却: 装備していない武器・アクセサリ、超伝導体以外の素材</span><span></span></div></div>';
+      '<div class="row"><span class="note">売却: 装備していない武器・アクセサリ、超伝導体以外の素材 ／ ［ ］の数字は店の中での並び順</span><span></span></div></div>';
 
     var ph = '';
     PAT.forEach(function (p) {
