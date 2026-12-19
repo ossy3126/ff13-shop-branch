@@ -324,6 +324,7 @@
       </div>
 
       <label class="opt" id="no41row" style="margin:8px 0 0;display:none;"><span>牙41を使わない <span class="note" id="no41note"></span></span><input type="checkbox" data-chk="no41"></label>
+      <label class="opt" id="few9row" style="margin:8px 0 0;display:none;"><span>ポーションを減らして1回で済ませる <span class="note" id="few9note"></span></span><input type="checkbox" data-chk="fewPot"></label>
       <div id="meter9"></div>
 
       <div id="route9"></div>
@@ -495,7 +496,7 @@
     { id: 'P8', t: 126180, cond: 94, fang: 81, bone: 81, tail: 81, jelly: 41 }
   ];
   function defaults() {
-    return { tab: '9', m9: false, bio: 'hone', no41: false, oil: false, spica: false, set: true, ph7a: false, ph9a: false,
+    return { tab: '9', m9: false, bio: 'hone', no41: false, fewPot: false, oil: false, spica: false, set: true, ph7a: false, ph9a: false,
       base9: 5000, cred: 0, prem: 0, gyro: false, piezo: false, phoenix: 0, phoenixSell: 0,
       link: true, base11: 0, sell: [1,1,1,1,1,1], rc: 0, rp: 0, rcb: 0, auto: true, sel: 'P1' };
   }
@@ -550,12 +551,16 @@
     }
     // 1回目で②のセット全部は買えないが、ポーションx31 (1,550G) だけなら買える場合は、ポーションを1回目で買う (2回目はシャーマンサインだけ)
     var potFirst = !!S.set && stage !== 'A' && L < C.set && L >= C.potion;
-    var talSold = stage !== 'B'; // 1回目で足りなければ2回目の買い物で必ず魔神のタリスマンを売る
+    // 少し足りないとき: シャーマンサインは買えるがポーション31個には届かない場合、ポーションを減らせば1回で済む。
+    // そのときはポーションを最後 (LENORA → けものや → B&W → ユニコーン) に回し、上を押しっぱなしで買えるだけ買う
+    var fewN = S.set && stage === 'C' ? Math.min(30, Math.floor((L - C.shaman) / 50)) : 0; if (fewN < 1) fewN = 0;
+    var few = fewN > 0 && !!S.fewPot; if (few) potFirst = false;
+    var talSold = stage !== 'B' && !few; // 1回目で足りなければ2回目の買い物で必ず魔神のタリスマンを売る
     // 足りない場合 (A/D) もマイナスのまま11章へ引き継ぐ (必須+セットを買った想定の収支)
-    var leftover = diff + (talSold ? C.tal : 0);
+    var leftover = few ? L - C.shaman - fewN * 50 : diff + (talSold ? C.tal : 0);
     return { bioKey: bioKey, bio: bio, must: must, target: target, drop: res.drop, income: income, diff: diff,
       dNo: res.noOil - target, dWith: res.noOil + C.oil - target, stage: stage,
-      first: first, second: second, potFirst: potFirst, talSold: talSold, leftover: leftover,
+      first: first, second: second, potFirst: potFirst, fewN: fewN, few: few, talSold: talSold, leftover: leftover,
       sellEff: res.sell, tailIgnored: ignored, tailsNeeded: tailsNeeded, short0: short0, stage0: res0.stage, shortSet: -res0.diff };
   }
   // 9章で魔神のタリスマンを売ったかは、9章から引き継ぐときだけ反映する (手入力のときは11章のチェックで決める)
@@ -598,9 +603,12 @@
     } else if (st === 'B') {
       cls = 'ok'; sub = r.auto41 ? '牙41で買えます (1回目の買い物で全て購入できます)' : '1回目の買い物で全て購入できます'; badge = '1回で完了'; bcls = 'b-ok';
       main = '+' + fmt(r.diff); next = (r.auto41 ? '↑ 牙41で全部買った後の余りです (' + BIOLAB[S.bio] + 'で買うなら +' + fmt(r.diff + r.bio.c - BIO[S.bio].c) + ') ' : '') + '→ 11章へ持ち越し: ' + fmt(r.leftover);
+    } else if (st === 'C' && r.few) {
+      cls = 'ok'; sub = 'ポーションを ' + r.fewN + ' 個に減らして、1回で完了'; badge = '1回で完了'; bcls = 'b-ok';
+      main = '+' + fmt(r.leftover); next = '↑ 全部買った後の余りです → ポーションは最後に買います (ユニコーンで上を押しっぱなし → ' + r.fewN + ' 個) / 11章へ持ち越し: ' + fmt(r.leftover);
     } else if (st === 'C') {
       cls = 'warn'; sub = r.potFirst ? '1回目でポーションまで買えます → 2回目はシャーマンサインだけ' : '1回目では足りません → 9章2回目の買い物が必要'; badge = '2回買い物'; bcls = 'b-ng';
-      main = '−' + fmt(r.diff); next = (r.potFirst ? '↑ シャーマンサイン (3,000G) に足りない額です' : '↑ セット (4,550G) に足りない額です') + ' → 魔神のタリスマン (+6,000G) を売って、2回目に買います / 11章へ持ち越し: ' + fmt(r.leftover);
+      main = '−' + fmt(r.diff); next = (r.potFirst ? '↑ シャーマンサイン (3,000G) に足りない額です' : '↑ セット (4,550G) に足りない額です') + ' → 魔神のタリスマン (+6,000G) を売って、2回目に買います / 11章へ持ち越し: ' + fmt(r.leftover) + (r.fewN > 0 ? ' ／ ポーションを ' + r.fewN + ' 個に減らせば、1回で済みます (下のチェック)' : '');
     } else {
       cls = 'ng'; sub = '魔神のタリスマンを売却しても足りません'; badge = '不足'; bcls = 'b-ng';
       main = '−' + fmt(r.diff + C.tal); next = '→ タリスマン売却後も不足 / 11章へは ' + sfmt(r.leftover) + ' で持ち越し (選択購入を減らすかオイル回収を検討)';
@@ -632,11 +640,28 @@
       var x = r.income - (C.crank + BIO[k].c);
       return (k === r.bioKey ? '<b>' : '') + BIOLAB[k] + 'の場合' + (k === r.bioKey ? ' (計算中)</b>' : '') + ': ①の後 ' + (x < 0 ? '−' : '') + fmt(x) + (x < 0 ? ' (①に不足)' : x >= C.set ? ' → 全部1回目で買える' : x >= C.potion ? ' → ポーションは1回目、シャーマンサインは2回目' : ' → ポーションもシャーマンサインも2回目');
     });
-    $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
+    if (r.few) {
+      var spent = r.must + C.shaman + r.fewN * 50;
+      c1 = '<div class="step ok"><div class="step-h"><b>① 1回目 (買う物)</b><span class="badge b-ok">購入可</span></div>' +
+        '<div class="row"><span>クランク軸x32</span><span>26,880 Gil</span></div>' +
+        '<div class="row"><span>' + r.bio.n + '</span><span>' + fmt(r.bio.c) + '</span></div>' +
+        '<div class="row"><span>シャーマンサインx1</span><span>' + fmt(C.shaman) + '</span></div>' +
+        '<div class="row"><span>ポーションx' + r.fewN + ' <span class="badge b-warn">31→' + r.fewN + '</span></span><span>' + fmt(r.fewN * 50) + '</span></div>' +
+        '<div class="row tot"><span>小計</span><b>' + fmt(spent) + '</b></div>' +
+        '<div class="row"><span class="note">1回目 終了後の所持ギル</span><b class="gold">' + fmt(r.income - spent) + '</b></div></div>';
+      c2 = '<div class="step ok"><div class="step-h"><b>買う順番 (ポーションは最後)</b><span class="badge b-ok">2回目なし</span></div>' +
+        '<div class="row"><span>1. LENORAガレージ</span><span>売却・クランク軸</span></div>' +
+        '<div class="row"><span>2. 生体素材けものや</span><span>' + BIOLAB[r.bioKey] + '</span></div>' +
+        '<div class="row"><span>3. B＆W野外用品店</span><span>シャーマンサイン</span></div>' +
+        '<div class="row"><span style="white-space:nowrap">4. ユニコーンマート</span><span>ポーション (上長押し)</span></div></div>';
+    }
+    $('few9row').style.display = r.fewN > 0 ? '' : 'none';
+    $('few9note').textContent = r.fewN > 0 ? '(' + r.fewN + ' 個。ポーションは最後に買う)' : '';
+    $('plan9').innerHTML = '<div class="steps">' + c1 + c2 + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
     (function () {
       var ow = phOwned(), cs = Math.max(0, ow - KEEP), el = $('route9');
-      if (r.stage0 === 'B' || ow <= 0) { el.innerHTML = ''; return; }
+      if (r.stage0 === 'B' || ow <= 0 || r.few) { el.innerHTML = ''; return; }
       var inc0 = r.target - r.shortSet;
       var nT = Math.ceil(Math.max(0, r.short0) / 500), nP = Math.ceil(Math.max(0, r.shortSet) / 500);
       var okT = nT <= cs, okP = nP <= cs;
@@ -711,7 +736,7 @@
       var keep = S.spica, shown = spicaOn(), lab = { A: '①に届かない', B: '1回目で完了', C: '2回目の買い物が必要', D: 'タリスマン売却でも不足' };
       function line(on) {
         S.spica = on; var q = calc9(); S.spica = keep;
-        return (on ? '回収あり' : '回収なし') + ': ' + lab[q.stage] + ' (11章へ ' + sfmt(q.leftover) + ')';
+        return (on ? '回収あり' : '回収なし') + ': ' + (q.few ? 'ポーションを減らして1回で完了' : lab[q.stage]) + ' (11章へ ' + sfmt(q.leftover) + ')';
       }
       $('spicaHint').innerHTML = shown ? line(true) : ''; // チェックが入っているときだけ判定を出す
     })();
@@ -727,6 +752,9 @@
     } else if (r.dNo >= 0) {
       box.className = 'box ok compact'; t = 'シリコンオイル: 回収不要 (オイルなしで1回目に全て買えて ' + fmt(r.dNo) + ' 余ります)';
       s = '';
+    } else if (r.few) {
+      box.className = 'box ok compact'; s = '';
+      t = r.dWith >= 0 ? 'シリコンオイル: 回収すればポーションを31個買える (回収しなくても、' + r.fewN + ' 個に減らして1回で済みます)' : 'シリコンオイル: 回収しなくても、ポーションを ' + r.fewN + ' 個に減らして1回で済みます';
     } else if (r.dWith >= 0) {
       box.className = 'box warn'; t = 'シリコンオイル: 回収すれば2回目の買い物を省略できる';
       s = '回収すると1回目で全て買えて ' + fmt(r.dWith) + ' 余ります。回収しない場合は、タリスマン売却+2回目の買い物で ' + fmt(r.dNo + C.tal) + ' 余ります。';
@@ -751,7 +779,7 @@
       var nN = Math.ceil(Math.max(0, r.target - base0) / 500), nO = Math.ceil(Math.max(0, r.target - base0 - C.oil) / 500);
       function w(n) { return n === 0 ? '売却不要で1回目に完了' : n <= cs ? 'フェニ尾' + n + '個売却で1回目に完了' : '1回目は不足 (2回目の買い物)'; }
       var el = $('oil9p');
-      if (nN === 0 || nO > cs) { el.textContent = ''; return; } // 不要、またはオイルありでも1回目で終わらないときは出さない
+      if (nN === 0 || nO > cs || r.few) { el.textContent = ''; return; } // 不要、またはオイルありでも1回目で終わらないときは出さない
       var msg = 'フェニ尾 (売却可能 ' + cs + ' 個) で比較 → オイルなし: ' + w(nN) + ' ／ オイルあり: ' + w(nO) + '。';
       if (nO < nN && (nO <= cs)) msg += (nN > cs ? ' オイルを回収すれば2回目の買い物を省略できます。' : ' オイルを回収すればフェニ尾の売却を ' + (nN - nO) + ' 個減らせます。');
       el.textContent = msg;
@@ -788,6 +816,7 @@
     $('linkNote').textContent = S.link
       ? (!ok9
           ? '9章で足りません。タリスマン売却込みの ' + sfmt(c9.leftover) + ' を引き継ぎ中'
+          : c9.few ? '9章 1回目の買い物後の余り ' + fmt(c9.leftover) + ' を引き継ぎ中 (ポーション ' + c9.fewN + ' 個)'
           : c9.stage === 'C'
             ? '9章 2回目の買い物後の余り ' + fmt(c9.leftover) + ' を引き継ぎ中 (タリスマン売却込み)'
             : '9章 1回目の買い物後の余り ' + fmt(c9.leftover) + ' を引き継ぎ中')
@@ -890,6 +919,7 @@
     if (is9) {
       var r = calc9();
       if (r.stage === 'B') { gc = 'ok'; gm = '1回目で完了'; gs = '余り ' + fmt(r.diff); }
+      else if (r.stage === 'C' && r.few) { gc = 'ok'; gm = 'ポーション ' + r.fewN + ' 個で1回完了'; gs = 'ポーションは最後 / 余り ' + fmt(r.leftover); }
       else if (r.stage === 'C') { gc = 'warn'; gm = r.potFirst ? '2回目はシャーマンサインだけ' : '2回目の買い物が必要'; gs = (r.potFirst ? 'ポーションは1回目 / ' : '') + 'タリスマン売却後 余り ' + fmt(r.leftover); }
       else if (r.stage === 'A') { gc = 'ng'; gm = '①に届きません'; gs = '11章へ ' + sfmt(r.leftover); }
       else { gc = 'ng'; gm = 'タリスマン売却でも不足'; gs = '11章へ ' + sfmt(r.leftover); }
