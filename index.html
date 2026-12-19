@@ -370,6 +370,7 @@
           ・少し足りない (ポーション 25〜30 個なら買える): オイルは取らず、ポーションを最後に買う (上を長押し)。<br>
           　先にポーションを買うと、計算や入力がずれた時にシャーマンサインが買えなくなるので、減らす時は必ず最後<br>
           ・24 個以下しか買えない: 減らさない (ポーションは 1 回目、シャーマンサインは 2 回目)<br>
+          ・ポーションも 2 回目に回す時の 2 回目: ユニコーン (タリスマン売却 → ポーション 31 個) → B＆W (シャーマンサイン)<br>
           ・牙41: ポーション 31 個まで全部買える時だけ。牙39 より減るのは左 2 回分 (0.2〜0.3 秒) なので、ポーションを減らしてまでは使わない
         </div>
       </details>
@@ -439,6 +440,7 @@
           <div id="box11s" style="font-size:13px;"></div>
           <div class="bar"><i id="bar11"></i></div>
         </div>
+        <div id="order11" style="margin-top:12px;"></div>
         <div class="sec">購入リスト</div>
         <table>
           <thead><tr><th>素材 / 固定枠</th><th class="c">数量</th><th class="r">小計</th></tr></thead>
@@ -647,7 +649,7 @@
     var c2 = '<div class="step ' + cls2 + (S.set ? '' : ' mute') + '"><div class="step-h"><b>② ' + (when === 'second' ? '2回目' : 'セット') + '</b>' + bd2 + '</div>';
     if (r.talSold) c2 += '<div class="row"><span>魔神のタリスマン売却</span><b class="gold">+' + C.tal.toLocaleString() + ' Gil</b></div>';
     if (r.potFirst) c2 += '<div class="row"><span>シャーマンサインx1</span><span>' + fmt(C.shaman) + '</span></div>';
-    else c2 += '<div class="row"><span>シャーマンサインx1 + ポーションx31</span><span>' + fmt(C.set) + '</span></div>';
+    else c2 += '<div class="row"><span>' + (when === 'second' ? 'ポーションx31 + シャーマンサインx1' : 'シャーマンサインx1 + ポーションx31') + '</span><span>' + fmt(C.set) + '</span></div>';
     if (S.set && !A) c2 += '<div class="row tot"><span class="note">' + (when === 'first' ? '① 後の余りで買えます' : r.stage === 'D' ? 'タリスマンを売っても足りません' : '2回目 終了後の所持ギル') + '</span><b>' + (r.leftover >= 0 && r.stage !== 'D' ? (when === 'first' ? '余り ' : '') + fmt(r.leftover) : '不足 ' + fmt(r.diff + C.tal)) + '</b></div>';
     c2 += '</div>';
     var alt = ['hone', 'kiba', 'kiba41'].filter(function (k) { return k !== 'kiba41' || r.auto41; }).map(function (k) {
@@ -682,7 +684,10 @@
       if (sha1) o.push(['B＆W野外用品店', 'シャーマンサインx1']);
       ord = '<div class="step ok" style="margin-bottom:10px;"><div class="step-h"><b>買う順番 (1回目)</b><span class="badge b-ok">店の移動 ' + (pot1 ? (sha1 ? 5 : 3) : 3) + '回</span></div>' +
         o.map(function (x, i) { return '<div class="row"><span style="white-space:nowrap">' + (i + 1) + '. ' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') +
-        (S.set && !sha1 ? '<div class="row"><span class="note">2回目 (カラヴィンカ2回目の後)</span><span class="note">' + (pot1 ? 'シャーマンサインx1' : 'シャーマンサインx1・ポーションx31') + '</span></div>' : '') + '</div>';
+        (S.set && !sha1 ? '<div class="row tot"><b>買う順番 (2回目・カラヴィンカ2回目の後)</b><span class="badge b-warn">タリスマン売却</span></div>' +
+          (pot1 ? '<div class="row"><span style="white-space:nowrap">1. B＆W野外用品店</span><span>タリスマン売却 → シャーマンサインx1</span></div>'
+                : '<div class="row"><span style="white-space:nowrap">1. ユニコーンマート</span><span>タリスマン売却 → ポーションx31</span></div>' +
+                  '<div class="row"><span style="white-space:nowrap">2. B＆W野外用品店</span><span>シャーマンサインx1</span></div>') : '') + '</div>';
     }
     $('plan9').innerHTML = ord + '<div class="steps">' + c1 + c2 + '</div>' + (S.set && !r.few ? '<div class="note" style="margin:-4px 0 12px;">' + alt.join('<br>') + '</div>' : '');
 
@@ -878,6 +883,16 @@
     rows.forEach(function (x) { if (x[1] > 0) h += '<tr><td>' + x[0] + '</td><td class="c">' + x[1] + ' 個</td><td class="r">' + (x[1] * x[2]).toLocaleString() + ' G</td></tr>'; });
     h += '<tr><td>固定枠 (ブラックベルト/ウォリアーリスト×2)</td><td class="c">-</td><td class="r">24,500 G</td></tr>';
     $('tb11').innerHTML = h;
+
+    // 買う順番 (メモの11章の手順: LENORA［↑］で売却 → 超伝導体、けものや［↑2］、B&W［↑3］)
+    var mats = [['呪われた牙', cur.fang], ['極太の骨', cur.bone], ['蛇蝎の尾', cur.tail], ['彩りゼリー', cur.jelly]].filter(function (x) { return x[1] > 0; })
+      .map(function (x) { return x[0] + 'x' + x[1]; }).join(' → ');
+    $('order11').innerHTML = '<div class="step ' + (ok ? 'ok' : 'ng') + '"><div class="step-h"><b>買う順番 (' + cur.lab + ')</b><span class="badge ' + (ok ? 'b-ok' : 'b-ng') + '">' + (ok ? '購入可' : 'あと ' + fmt(cur.t - total) + ' 不足') + '</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">1. LENORAガレージ</span><span>売却 → 超伝導体x' + cur.cond + '</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">2. 生体素材けものや</span><span>' + mats + '</span></div>' +
+      '<div class="row"><span style="white-space:nowrap">3. B＆W野外用品店</span><span>ブラックベルト → ウォリアーリストx2</span></div>' +
+      (cur.jelly > 0 ? '<div class="row"><span class="note">4種類とも買うので、テージンタワーのけものやはカット</span><span></span></div>' : '') +
+      '<div class="row"><span class="note">売却: 装備していない武器・アクセサリ、超伝導体以外の素材</span><span></span></div></div>';
 
     var ph = '';
     PAT.forEach(function (p) {
