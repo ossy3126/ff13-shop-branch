@@ -898,13 +898,13 @@
 
     // 買う順番 (メモの11章の手順: LENORA［↑］で売却 → 超伝導体、けものや［↑2］、B&W［↑3］)
     var mats = [['［1］呪われた牙', cur.fang], ['［4］極太の骨', cur.bone], ['［7］蛇蝎の尾', cur.tail], ['［9］彩りゼリー', cur.jelly]].filter(function (x) { return x[1] > 0; })
-      .map(function (x) { return x[0] + 'x' + x[1]; }).join(' → ');
+      .map(function (x) { return '<span style="white-space:nowrap">' + x[0] + 'x' + x[1] + '</span>'; }).join('<br>');
     $('order11').innerHTML = '<div class="step ' + (ok ? 'ok' : 'ng') + '"><div class="step-h"><b>買う順番 (' + cur.lab + ')</b><span class="badge ' + (ok ? 'b-ok' : 'b-ng') + '">' + (ok ? '購入可' : 'あと ' + fmt(cur.t - total) + ' 不足') + '</span></div>' +
       '<div class="row"><span style="white-space:nowrap">1. LENORAガレージ <b class="gold">［↑］</b></span><span>売却 → 超伝導体x' + cur.cond + '</span></div>' +
-      '<div class="row"><span style="white-space:nowrap">2. 生体素材けものや <b class="gold">［↑2］</b></span><span>' + mats + '</span></div>' +
-      '<div class="row"><span style="white-space:nowrap">3. B＆W野外用品店 <b class="gold">［↑3］</b></span><span>ブラックベルト (R↑1) → ウォリアーリストx2 (↑4)</span></div>' +
-      (cur.jelly > 0 ? '<div class="row"><span class="note">4種類とも買うので、テージンタワーのけものやはカット</span><span></span></div>' : '') +
-      '<div class="row"><span class="note">売却: 装備していない武器・アクセサリ、超伝導体以外の素材 ／ ［ ］の数字は店の中での並び順</span><span></span></div></div>';
+      '<div class="row" style="align-items:flex-start;"><span style="white-space:nowrap">2. 生体素材けものや <b class="gold">［↑2］</b></span><span style="text-align:right;line-height:1.7;">' + mats + '</span></div>' +
+      '<div class="row" style="align-items:flex-start;"><span style="white-space:nowrap">3. B＆W野外用品店 <b class="gold">［↑3］</b></span><span style="text-align:right;line-height:1.7;"><span style="white-space:nowrap">ブラックベルト (R↑1)</span><br><span style="white-space:nowrap">ウォリアーリストx2 (↑4)</span></span></div>' +
+      (cur.jelly > 0 ? '<div class="note" style="margin-top:4px;">4種類とも買うので、テージンタワーのけものやはカット</div>' : '') +
+      '<div class="note" style="margin-top:4px;">売却: 装備していない武器・アクセサリ、超伝導体以外の素材<br>［ ］の数字は店の中での並び順</div></div>';
 
     var ph = '';
     PAT.forEach(function (p) {
