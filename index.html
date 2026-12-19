@@ -482,6 +482,7 @@
   var MAXD = { prem: 13, cred: 6, rp: 7, rc: 8, rcb: 1 };
   var BIO = { hone: { n: '極太の骨x37', c: 2960 }, kiba: { n: '呪われた牙x39', c: 3120 },
     kiba41: { n: '呪われた牙x41', c: 3280 } }; // 牙41: 店の一番上にあり、選んでから十字キー上4回で41個になる (入力が一番少ない)。ギルに余裕があるとき用
+  var FEWMIN = 25; // ポーションを減らす案を出す下限 (これより少ない個数なら出さない)
   var BIOLAB = { hone: '骨37', kiba: '牙39', kiba41: '牙41' };
   var SELL = [['精霊の指輪', 60000], ['魔神のタリスマン', 6000], ['テトラクラウン', 15000],
               ['アリカント', 9000], ['妖魔の呪印', 12500], ['オートクレール', 10000]];
@@ -553,7 +554,7 @@
     var potFirst = !!S.set && stage !== 'A' && L < C.set && L >= C.potion;
     // 少し足りないとき: シャーマンサインは買えるがポーション31個には届かない場合、ポーションを減らせば1回で済む。
     // そのときはポーションを最後 (LENORA → けものや → B&W → ユニコーン) に回し、上を押しっぱなしで買えるだけ買う
-    var fewN = S.set && stage === 'C' ? Math.min(30, Math.floor((L - C.shaman) / 50)) : 0; if (fewN < 1) fewN = 0;
+    var fewN = S.set && stage === 'C' ? Math.min(30, Math.floor((L - C.shaman) / 50)) : 0; if (fewN < FEWMIN) fewN = 0; // 25個以上買えるときだけ
     var few = fewN > 0 && !!S.fewPot; if (few) potFirst = false;
     var talSold = stage !== 'B' && !few; // 1回目で足りなければ2回目の買い物で必ず魔神のタリスマンを売る
     // 足りない場合 (A/D) もマイナスのまま11章へ引き継ぐ (必須+セットを買った想定の収支)
