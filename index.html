@@ -88,6 +88,10 @@
   }
   .secbtn { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .secbtn .link.reset { font-size: 13px; padding: 5px 12px; margin-bottom: 2px; white-space: nowrap; }
+  .secbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .secbtn .link.imp { font-size: 13px; font-weight: 700; padding: 5px 12px; margin-bottom: 2px; white-space: nowrap; color: #fff !important; background: rgba(60, 140, 220, .35); border: 1px solid rgba(140, 200, 255, .7); }
+  .impmsg { margin: 4px 0 6px; line-height: 1.6; }
+  .impmsg.bad { color: var(--warn); }
   .link.reset { font-size: 14px; font-weight: 700; color: var(--ng) !important; background: var(--ng-bg); border: 1px solid var(--ng-bd); padding: 10px 18px; }
   .link.reset[data-arm="1"] { color: #fff !important; background: rgba(210, 50, 90, .75); }
   .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
@@ -268,7 +272,8 @@
 
       <label class="opt" id="spicaOpt" style="margin:12px 0 4px;"><span id="spicaLbl">スピカ回収・売却 (+7,250G / 9章1回目の買い物)</span><input type="checkbox" data-chk="spica"></label>
       <div class="note" id="spicaHint" style="margin:0 0 8px;line-height:1.6;"></div>
-      <div class="sec secbtn" style="margin-top:16px;"><span>ドロップ</span><button class="link reset" data-reset="1">全部リセット</button></div>
+      <div class="sec secbtn" style="margin-top:16px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="9" hidden title="ハブのドロップの一覧から、クレジットチップ・プレミアムチップ・レーヴェのドロップの数を入れます">ドロップから取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
+      <div class="note impmsg" data-impmsg="9" hidden></div>
       <div class="grid" style="margin-bottom:4px;">
         <div><span class="lbl">クレジットチップ (@500G)</span>
           <div class="stepper"><button class="sbtn" data-add="cred:-1">−</button><input type="number" inputmode="numeric" data-bind="cred" min="0" max="6"><button class="sbtn" data-add="cred:1">＋</button><button class="sbtn" data-set="cred:0" style="font-size:12px;" title="0個にする">0</button></div></div>
@@ -413,7 +418,8 @@
         <div class="sec">固定売却アイテム</div>
         <div id="sellList"></div>
 
-        <div class="sec secbtn" style="margin-top:12px;"><span>ドロップ</span><button class="link reset" data-reset="1">全部リセット</button></div>
+        <div class="sec secbtn" style="margin-top:12px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="11" hidden title="ハブのドロップの一覧から、クレジットチップ・プレミアムチップ・輝コバルト鉱の数を入れます">ドロップから取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
+        <div class="note impmsg" data-impmsg="11" hidden></div>
         <div class="row"><span>クレジットチップ (500G)</span><div class="stepper" style="width:200px;"><button class="sbtn" data-add="rc:-1">−</button><input type="number" data-bind="rc" min="0" max="8"><button class="sbtn" data-add="rc:1">＋</button><button class="sbtn" data-set="rc:0" style="font-size:12px;" title="0個にする">0</button></div></div>
         <div class="row"><span>プレミアムチップ (2,500G)</span><div class="stepper" style="width:200px;"><button class="sbtn" data-add="rp:-1">−</button><input type="number" data-bind="rp" min="0" max="7"><button class="sbtn" data-add="rp:1">＋</button><button class="sbtn" data-set="rp:0" style="font-size:12px;" title="0個にする">0</button></div></div>
         <div class="row"><span>輝コバルト鉱 (3,000G)</span><div class="stepper" style="width:200px;"><button class="sbtn" data-add="rcb:-1">−</button><input type="number" data-bind="rcb" min="0" max="1"><button class="sbtn" data-add="rcb:1">＋</button><button class="sbtn" data-set="rcb:0" style="font-size:12px;" title="0個にする">0</button></div></div>
@@ -1038,6 +1044,7 @@
       render(); return;
     }
     if (t.classList.contains('pat')) { S.auto = false; S.sel = t.getAttribute('data-pat'); render(); return; }
+    if (t.hasAttribute('data-imp')) { askDrops(t.getAttribute('data-imp')); return; }
     if (t.hasAttribute('data-reset')) {
       // confirm() はアプリ内プレビューで無効になるため、2回押しで確定する方式にする
       var all = document.querySelectorAll('[data-reset]');
@@ -1051,6 +1058,53 @@
       }
     }
   });
+
+  /* ---------- ドロップの一覧からの取り込み ----------
+     このページを中に入れて表示している親ページが、ドロップの一覧 (名前と個数) を返せるときだけ使える。
+     返事が来たときだけボタンを出すので、単体で開いたときは何も出ない */
+  var impSeq = 0, impWant = {};
+  function impMsg(tab, text, bad) {
+    document.querySelectorAll('[data-impmsg]').forEach(function (el) {
+      var on = el.getAttribute('data-impmsg') === tab && !!text;
+      el.hidden = !on; if (on) { el.textContent = text; el.classList.toggle('bad', !!bad); }
+    });
+  }
+  function askDrops(tab) {
+    if (window.parent === window) return;
+    var id = ++impSeq; impWant[id] = tab || '';
+    try { window.parent.postMessage({ type: 'ff13shop-drops?', id: id }, '*'); } catch (e) {}
+    if (tab) setTimeout(function () { if (impWant[id] !== undefined) { delete impWant[id]; impMsg(tab, 'ドロップの一覧から返事がありませんでした。', true); } }, 1500);
+  }
+  function applyDrops(tab, items) {
+    var q = function (n) { return Math.max(0, parseInt(items[n], 10) || 0); };
+    var out = [], over = [];
+    var put = function (key, name) {
+      var v = q(name), mx = MAXD[key];
+      if (v > mx) { over.push(name + ' ' + v + '個→上限の' + mx + '個'); v = mx; }
+      S[key] = v; out.push(name + ' ' + v);
+    };
+    if (tab === '11') { put('rc', 'クレジットチップ'); put('rp', 'プレミアムチップ'); put('rcb', '輝コバルト鉱'); }
+    else {
+      put('cred', 'クレジットチップ'); put('prem', 'プレミアムチップ');
+      // レーヴェは1体なので、どちらか1個まで (両方あるときは高い圧電素子にする)
+      S.piezo = q('圧電素子') > 0; S.gyro = !S.piezo && q('ジャイロセンサー') > 0;
+      out.push(S.piezo ? '圧電素子 あり' : S.gyro ? 'ジャイロセンサー あり' : 'レーヴェのドロップ なし');
+    }
+    render();
+    impMsg(tab, '取り込みました：' + out.join('・') + (over.length ? '（' + over.join('、') + ' にしました）' : ''), over.length > 0);
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== window.parent || !d || d.type !== 'ff13shop-drops' || impWant[d.id] === undefined) return;
+    var tab = impWant[d.id]; delete impWant[d.id];
+    if (!tab) { // 開いたときの問い合わせ: 返事があればボタンを出す
+      document.querySelectorAll('[data-imp]').forEach(function (b) { b.hidden = false; });
+      return;
+    }
+    if (!d.ok || !d.items) { impMsg(tab, 'ドロップの一覧を読めませんでした（ハブの「ドロップ」で一覧を表示しているか確かめてください）。', true); return; }
+    applyDrops(tab, d.items);
+  });
+  askDrops('');
 
   function dist(groups) {
     var d = [1];
