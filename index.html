@@ -419,7 +419,7 @@
         <div class="sec">固定売却アイテム</div>
         <div id="sellList"></div>
 
-        <div class="sec secbtn" style="margin-top:12px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="11" hidden title="ドロップの一覧から、クレジットチップ・プレミアムチップ・輝コバルト鉱の数を入れます。押したあとは、次に店を開くまで、落ちた分が自動で入ります">ドロップから取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
+        <div class="sec secbtn" style="margin-top:12px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="11" hidden title="9章の買い物を全部終えたあとに押します。控えてある実際の所持ギルと、クレジットチップ・プレミアムチップ・輝コバルト鉱の数を入れます。押したあとは、次に店を開くまで、落ちた分が自動で入ります">所持ギルとドロップを取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
         <div class="note impmsg" data-impmsg="11" hidden></div>
         <div class="row"><span>クレジットチップ (500G)</span><div class="stepper" style="width:200px;"><button class="sbtn" data-add="rc:-1">−</button><input type="number" data-bind="rc" min="0" max="8"><button class="sbtn" data-add="rc:1">＋</button><button class="sbtn" data-set="rc:0" style="font-size:12px;" title="0個にする">0</button></div></div>
         <div class="row"><span>プレミアムチップ (2,500G)</span><div class="stepper" style="width:200px;"><button class="sbtn" data-add="rp:-1">−</button><input type="number" data-bind="rp" min="0" max="7"><button class="sbtn" data-add="rp:1">＋</button><button class="sbtn" data-set="rp:0" style="font-size:12px;" title="0個にする">0</button></div></div>
@@ -512,7 +512,7 @@
   function defaults() {
     return { tab: '9', m9: false, bio: 'hone', no41: false, fewPot: false, oil: false, spica: false, set: true, ph7a: false, ph9a: false,
       base9: 5000, cred: 0, prem: 0, gyro: false, piezo: false, phoenix: 0, phoenixSell: 0,
-      link: true, base11: 0, sell: [1,1,1,1,1,1], rc: 0, rp: 0, rcb: 0, auto: true, sel: 'P1' };
+      link: true, act: false, base11: 0, sell: [1,1,1,1,1,1], rc: 0, rp: 0, rcb: 0, auto: true, sel: 'P1' };
   }
   var S = defaults();
   try { var raw = localStorage.getItem(KEY); if (raw) S = Object.assign(defaults(), JSON.parse(raw)); } catch (e) {}
@@ -578,7 +578,7 @@
       sellEff: res.sell, tailIgnored: ignored, tailsNeeded: tailsNeeded, short0: short0, stage0: res0.stage, shortSet: -res0.diff };
   }
   // 9章で魔神のタリスマンを売ったかは、9章から引き継ぐときだけ反映する (手入力のときは11章のチェックで決める)
-  function talSold9() { return !!S.link && calc9().talSold; }
+  function talSold9() { return (!!S.link || !!S.act) && calc9().talSold; }
   function sellOn(i) { return !!S.sell[i] && !(i === 1 && talSold9()); }
   function effBase11() { return S.link ? calc9().leftover : S.base11; }
   function sellSum() {
@@ -870,7 +870,7 @@
     var base = effBase11(), total = total11();
     $('tot11').textContent = fmt(total);
     var c9 = calc9(), ok9 = c9.stage === 'B' || c9.stage === 'C';
-    $('linkNote').textContent = S.link
+    $('linkNote').textContent = S.act ? '控えた実際の所持ギル ' + fmt(S.base11) + ' を使っています (魔神のタリスマンは9章の判定に合わせて自動)。計算上の9章の余りは ' + sfmt(c9.leftover) + ' です' : S.link
       ? (!ok9
           ? '9章で足りません。魔神のタリスマン売却込みの ' + sfmt(c9.leftover) + ' を引き継ぎ中'
           : c9.few ? '9章 1回目の買い物後の余り ' + fmt(c9.leftover) + ' を引き継ぎ中 (ポーション ' + c9.fewN + ' 個)'
@@ -1032,6 +1032,7 @@
   document.addEventListener('input', function (e) {
     var k = e.target.getAttribute && e.target.getAttribute('data-bind');
     if (!k) return;
+    if (k === 'base11' && S.act) { if (calc9().talSold) S.sell[1] = 0; S.act = false; }
     if (k === 'base11' && S.link) { if (calc9().talSold) S.sell[1] = 0; S.link = false; }
     S[k] = num(e.target.value);
     render();
@@ -1039,6 +1040,7 @@
   document.addEventListener('change', function (e) {
     var t = e.target, k = t.getAttribute('data-chk'), s = t.getAttribute('data-sell');
     if (k) {
+      if (k === 'link' && S.act) S.act = false; // 実際の金額を使うのをやめて、9章からの引き継ぎに戻す
       if (k === 'link' && t.checked === false) { S.link = true; takeManual(); }
       S[k] = t.checked;
       if (t.checked && k === 'gyro') S.piezo = false;
@@ -1065,6 +1067,7 @@
     }
     if (t.hasAttribute('data-gil')) {
       var d = parseInt(t.getAttribute('data-gil'), 10);
+      if (S.act) { if (calc9().talSold) S.sell[1] = 0; S.act = false; }
       if (d === 0) { S.link = false; S.base11 = 0; }
       else { takeManual(); S.base11 = S.base11 + d; }
       render(); return;
@@ -1144,6 +1147,10 @@
     if (w.kind === 'fol') { // 自動反映の見回り
       if (!fol || fol.tab !== tab || !d.ok || !d.items) return;
       var r = applyDrops(tab, d.items), stop = d.gil && d.gil.shopAt > fol.t0;
+      // 11章: 実際の所持ギルを使っている間は、メニューで控え直した金額にも合わせる (店を開いたあとの金額は、売った分が混ざるので使わない)
+      if (tab === '11' && S.act && !stop && d.gil && typeof d.gil.v === 'number' && (d.gil.scr === 'menu' || d.gil.shopAt <= fol.t0)) {
+        S.base11 = d.gil.v; r.text = '所持ギル ' + d.gil.v.toLocaleString() + '・' + r.text;
+      } else if (tab === '11' && S.act) r.text = '所持ギル ' + S.base11.toLocaleString() + '・' + r.text;
       if (r.text !== fol.sig || stop) {
         fol.sig = r.text; flashNext = true; render();
         impMsg(tab, (stop ? '店を開いたので、自動反映を止めました。最後に入れた数：' : '自動で反映しました：') + r.text + (r.over.length ? '（' + r.over.join('、') + ' にしました）' : '') + (stop ? '' : FOLNOTE), r.over.length > 0);
@@ -1153,11 +1160,20 @@
     }
     if (!d.ok || !d.items) { impMsg(tab, 'ドロップの一覧を読めませんでした（ハブの「ドロップ」で一覧を表示しているか確かめてください）。', true); return; }
     var r2 = applyDrops(tab, d.items), gtxt = '', bad = r2.over.length > 0;
-    if (tab !== '11') { // 所持ギルは9章のタブだけ (11章は9章の結果から引き継ぐ)
-      if (d.gil && typeof d.gil.v === 'number') { S.base9 = d.gil.v; gtxt = '所持ギル ' + d.gil.v.toLocaleString() + '（' + hm(d.gil.at) + ' に' + (d.gil.scr === 'shop' ? '店' : 'メニュー') + 'の画面で控えた値）・'; }
+    var gv = d.gil && typeof d.gil.v === 'number' ? d.gil.v : null, dropTxt = r2.text;
+    if (tab === '11') { // 11章: 控えた実際の所持ギルを使う (9章の買い物を全部終えたあとの金額)。魔神のタリスマンは9章の判定に合わせて自動
+      if (gv !== null) {
+        S.base11 = gv; S.link = false; S.act = true;
+        gtxt = '所持ギル ' + gv.toLocaleString() + '（' + hm(d.gil.at) + ' に' + (d.gil.scr === 'shop' ? '店' : 'メニュー') + 'の画面で控えた値）';
+        r2.text = gtxt + '・' + r2.text; gtxt = '';
+        var c9x = calc9();
+        if (c9x.stage === 'C' && c9x.talSold) { r2.text += '。※ 9章は2回目の買い物をする判定です。2回目がまだなら、終えてからもう一度押してください'; }
+      } else { gtxt = '所持ギルはまだ控えていないので、9章からの引き継ぎのままです（店かメニューを開いたあとに、もう一度押してください）・'; bad = true; }
+    } else { // 9章
+      if (gv !== null) { S.base9 = d.gil.v; gtxt = '所持ギル ' + d.gil.v.toLocaleString() + '（' + hm(d.gil.at) + ' に' + (d.gil.scr === 'shop' ? '店' : 'メニュー') + 'の画面で控えた値）・'; }
       else { gtxt = '所持ギルはまだ控えていないので変えていません（店かメニューを開いたあとに、もう一度押してください）・'; bad = true; }
     }
-    fol = { tab: tab, t0: typeof d.now === 'number' ? d.now : Date.now(), sig: r2.text };
+    fol = { tab: tab, t0: typeof d.now === 'number' ? d.now : Date.now(), sig: (tab === '11' && S.act ? '所持ギル ' + S.base11.toLocaleString() + '・' : '') + dropTxt };
     render();
     impMsg(tab, '取り込みました：' + gtxt + r2.text + (r2.over.length ? '（' + r2.over.join('、') + ' にしました）' : '') + FOLNOTE, bad);
   });
