@@ -338,6 +338,7 @@
       <div id="oil9" class="box warn tip">
         <div id="oil9t" style="font-weight:800;font-size:14px;margin-bottom:2px;"></div>
         <div id="oil9s" style="font-size:13px;line-height:1.6;"></div>
+        <button type="button" class="sbtn" id="oil9go" hidden style="margin-top:8px;width:100%;">この方法にする（オイル回収 ＋ ポーションを減らす）</button>
         <div id="oil9p" style="font-size:13px;line-height:1.6;margin-top:4px;"></div>
       </div>
 
@@ -781,7 +782,14 @@
       }
       $('spicaHint').innerHTML = shown ? line(true) : ''; // チェックが入っているときだけ判定を出す
     })();
-    var box = $('oil9'), t, s, left;
+    var box = $('oil9'), t, s, left, go = false;
+    // オイルを回収しない場合 (qNo) と回収する場合 (qOil) を、それぞれ計算する
+    var keepOil = S.oil; S.oil = false; var qNo = calc9(); S.oil = true; var qOil = calc9(); S.oil = keepOil;
+    // ポーションを何個に減らせば1回で済むか (25個以上買えるときだけ。それ以外は0)
+    var fNo = qNo.stage === 'C' ? qNo.fewN : 0, fOil = qOil.stage === 'C' ? qOil.fewN : 0;
+    var noTxt = qNo.stage === 'A' ? '回収しない場合は、①に届きません。'
+      : qNo.diff + C.tal >= 0 ? '回収しない場合は、魔神のタリスマン売却+2回目の買い物で ' + fmt(qNo.diff + C.tal) + ' 余ります。'
+      : '回収しない場合は、魔神のタリスマンを売っても ' + fmt(qNo.diff + C.tal) + ' 不足です。';
     if (st === 'A') {
       if ((r.income - r.must + (S.oil ? 0 : C.oil)) >= 0) {
         box.className = 'box warn'; t = 'シリコンオイル: 回収が必要';
@@ -790,29 +798,37 @@
         box.className = 'box ng'; t = 'シリコンオイル: 回収しても必須購入に不足';
         s = '回収してもあと ' + fmt(r.income - r.must + (S.oil ? 0 : C.oil)) + ' 不足です。';
       }
-    } else if (r.dNo >= 0) {
-      box.className = 'box ok compact'; t = 'シリコンオイル: 回収不要 (オイルなしで1回目に全て買えて ' + fmt(r.dNo) + ' 余ります)';
+    } else if (qNo.stage === 'B') {
+      box.className = 'box ok compact'; t = 'シリコンオイル: 回収不要 (オイルなしで1回目に全て買えて ' + fmt(qNo.diff) + ' 余ります)';
       s = '';
-    } else if (r.few) {
-      box.className = 'box ok compact'; s = '';
-      t = r.dWith >= 0 ? 'シリコンオイル: 回収すればポーションを31個買える (回収しなくても、' + r.fewN + ' 個に減らして1回で済みます)' : 'シリコンオイル: 回収しなくても、ポーションを ' + r.fewN + ' 個に減らして1回で済みます';
-    } else if (r.dWith >= 0) {
-      box.className = 'box warn'; t = 'シリコンオイル: 回収すれば2回目の買い物を省略できる';
-      s = '回収すると1回目で全て買えて ' + fmt(r.dWith) + ' 余ります。回収しない場合は、魔神のタリスマン売却+2回目の買い物で ' + fmt(r.dNo + C.tal) + ' 余ります。';
-    } else if (r.dNo + C.tal >= 0) {
-      box.className = 'box warn'; t = 'シリコンオイル: 回収しなくても足りる (2回目の買い物あり)';
-      s = 'オイルなし: 魔神のタリスマン売却+2回目の買い物で ' + fmt(r.dNo + C.tal) + ' 余ります。';
-    } else if (r.dWith + C.tal >= 0) {
+    } else if (fNo > 0) {
+      // オイルなしでも、ポーションを減らせば1回で済む (いちばん時間がかからない)
+      box.className = 'box ok compact';
+      t = 'シリコンオイル: 回収不要 (ポーションを ' + fNo + ' 個に減らせば1回で済みます)';
+      s = (S.fewPot || S.oil ? '' : '判定のすぐ下の「ポーションを減らして1回で済ませる」にチェックを入れてください。') + (qOil.stage === 'B' ? '回収すればポーションを31個買えます。' : '');
+    } else if (qOil.stage === 'B') {
+      box.className = S.oil ? 'box ok' : 'box warn'; t = S.oil ? 'シリコンオイル: 回収して1回で完了' : 'シリコンオイル: 回収すれば1回で終わる (2回目の買い物を省略)';
+      s = '回収すると1回目で全て買えて ' + fmt(qOil.diff) + ' 余ります (回収 約4.8秒)。' + noTxt;
+    } else if (fOil > 0) {
+      // オイルを回収して、さらにポーションを減らせば1回で済む
+      var done = S.oil && S.fewPot;
+      box.className = done ? 'box ok' : 'box warn'; go = !done;
+      t = done ? 'シリコンオイル: 回収して、ポーション ' + fOil + ' 個で1回で完了' : 'シリコンオイル: 回収してポーションを ' + fOil + ' 個に減らせば、1回で終わる';
+      s = 'オイル回収 (約4.8秒) と、ポーションを最後に買う分 (約0.7秒) がかかります。' + noTxt;
+    } else if (qNo.stage === 'C') {
+      box.className = 'box warn'; t = 'シリコンオイル: 回収しても1回では終わらない (回収しなくても、2回目の買い物で足ります)';
+      s = 'オイルなし: 魔神のタリスマン売却+2回目の買い物で ' + fmt(qNo.diff + C.tal) + ' 余ります。';
+    } else if (qOil.stage === 'C') {
       box.className = 'box warn'; t = 'シリコンオイル: 回収が必要 (2回目の買い物あり)';
-      s = 'オイルなしだと魔神のタリスマン売却後も ' + fmt(r.dNo + C.tal) + ' 不足。回収+魔神のタリスマン売却で ' + fmt(r.dWith + C.tal) + ' 余ります。';
+      s = 'オイルなしだと' + (qNo.stage === 'A' ? '①に届きません。' : '魔神のタリスマン売却後も ' + fmt(qNo.diff + C.tal) + ' 不足。') + '回収+魔神のタリスマン売却で ' + fmt(qOil.diff + C.tal) + ' 余ります。';
     } else {
-      left = -(r.dWith + C.tal);
+      left = -(qOil.diff + C.tal);
       var hint;
       hint = C.set >= left ? 'セット(4,550G)を買わなければ到達できます。' : 'セットを買わなくても足りません。';
       box.className = 'box ng'; t = 'シリコンオイル: 回収+魔神のタリスマン売却でも不足';
       s = 'あと ' + fmt(left) + ' 不足。' + hint;
     }
-    $('oil9t').textContent = t; $('oil9s').textContent = s;
+    $('oil9t').textContent = t; $('oil9s').textContent = s; $('oil9go').hidden = !go;
     (function () {
       // フェニ尾の個数も踏まえた、オイル回収の有無ごとの「1回目で完了できるか」
       var base0 = fixed9() + S.base9 + S.cred * 500 + S.prem * 2500 + lowe() + (spicaOn() ? C.spica : 0);
@@ -1044,6 +1060,7 @@
       render(); return;
     }
     if (t.classList.contains('pat')) { S.auto = false; S.sel = t.getAttribute('data-pat'); render(); return; }
+    if (t.id === 'oil9go') { S.oil = true; S.fewPot = true; render(); return; }
     if (t.hasAttribute('data-imp')) { askDrops(t.getAttribute('data-imp'), 'imp'); return; }
     if (t.hasAttribute('data-reset')) {
       // confirm() はアプリ内プレビューで無効になるため、2回押しで確定する方式にする
