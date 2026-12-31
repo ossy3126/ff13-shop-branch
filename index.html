@@ -976,6 +976,7 @@
     $('row9kaima').style.display = S.m9 ? '' : 'none';
     $('pane11').classList.toggle('on', S.tab === '11');
   }
+  var flashNext = false, lastVkey = '', lastVj = '';
   function render() {
     S.phoenixSell = Math.min(S.phoenixSell || 0, Math.max(0, phOwned())); // 売却数は所持数まで自由に決められる (最低2個は目安)
     // ドロップ数の上限 (1体から出るのは1個まで)
@@ -998,6 +999,15 @@
       else { gc = 'ok'; gm = b11.lab + ' で買えます'; gs = '余り ' + fmt(t11 - b11.t); }
     }
     gn.className = gc; gn.innerHTML = gm + '<small>' + gs + '</small>';
+    // 自動反映で判定が変わったときは、判定の枠を数秒光らせて知らせる (手で入力したときは光らせない)
+    var vkey = (is9 ? '9|' : '11|') + gm;
+    if (flashNext && lastVkey && vkey !== lastVkey) [$(is9 ? 'st9' : 'box11'), gn].forEach(function (el) {
+      try { el.animate([{ boxShadow: '0 0 0 0 rgba(255,220,80,0)' }, { boxShadow: '0 0 0 7px rgba(255,220,80,.95)' }, { boxShadow: '0 0 0 0 rgba(255,220,80,0)' }], { duration: 700, iterations: 6 }); } catch (e) {}
+    });
+    flashNext = false; lastVkey = vkey;
+    // 今の判定を、このページを中に入れて表示している親ページにも知らせる (判定の文だけ)
+    var vd = { type: 'ff13shop-verdict', tab: is9 ? (S.m9 ? '9章（医術改造）' : '9章') : '11章', cls: gc, main: gm, sub: gs }, vj = JSON.stringify(vd);
+    if (window.parent !== window && vj !== lastVj) { lastVj = vj; try { window.parent.postMessage(vd, '*'); } catch (e) {} }
     $('helpText').textContent = is9 ? '買い物分岐 ｜ 9章の買い物ギルを判定' : '買い物分岐 ｜ 11章の到達チャートを判定';
     save();
   }
@@ -1135,7 +1145,7 @@
       if (!fol || fol.tab !== tab || !d.ok || !d.items) return;
       var r = applyDrops(tab, d.items), stop = d.gil && d.gil.shopAt > fol.t0;
       if (r.text !== fol.sig || stop) {
-        fol.sig = r.text; render();
+        fol.sig = r.text; flashNext = true; render();
         impMsg(tab, (stop ? '店を開いたので、自動反映を止めました。最後に入れた数：' : '自動で反映しました：') + r.text + (r.over.length ? '（' + r.over.join('、') + ' にしました）' : '') + (stop ? '' : FOLNOTE), r.over.length > 0);
       }
       if (stop) fol = null;
