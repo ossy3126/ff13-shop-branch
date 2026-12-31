@@ -1177,6 +1177,14 @@
     render();
     impMsg(tab, '取り込みました：' + gtxt + r2.text + (r2.over.length ? '（' + r2.over.join('、') + ' にしました）' : '') + FOLNOTE, bad);
   });
+  // 親ページからニューゲームの知らせが来たら、前の走りの入力を全部消す (「全部リセット」と同じ。開いているルート (9章 / 9章 医術改造) は残し、9章のタブに戻す)
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== window.parent || window.parent === window || !d || d.type !== 'ff13shop-reset') return;
+    var keepM9 = S.m9; S = defaults(); S.m9 = keepM9; S.tab = keepM9 ? '9m' : '9'; fol = null;
+    render();
+    impMsg('9', 'ニューゲームを見つけたので、入力を初期化しました（' + hm(Date.now()) + '）。', false);
+  });
   setInterval(function () { if (fol) askDrops(fol.tab, 'fol'); }, 1000);
   askDrops('');
 
