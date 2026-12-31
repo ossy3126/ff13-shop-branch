@@ -808,13 +808,13 @@
       s = (S.fewPot || S.oil ? '' : '判定のすぐ下の「ポーションを減らして1回で済ませる」にチェックを入れてください。') + (qOil.stage === 'B' ? '回収すればポーションを31個買えます。' : '');
     } else if (qOil.stage === 'B') {
       box.className = S.oil ? 'box ok' : 'box warn'; t = S.oil ? 'シリコンオイル: 回収して1回で完了' : 'シリコンオイル: 回収すれば1回で終わる (2回目の買い物を省略)';
-      s = '回収すると1回目で全て買えて ' + fmt(qOil.diff) + ' 余ります (回収 約4.8秒)。' + noTxt;
+      s = '回収すると1回目で全て買えて ' + fmt(qOil.diff) + ' 余ります。' + noTxt;
     } else if (fOil > 0) {
       // オイルを回収して、さらにポーションを減らせば1回で済む
       var done = S.oil && S.fewPot;
       box.className = done ? 'box ok' : 'box warn'; go = !done;
       t = done ? 'シリコンオイル: 回収して、ポーション ' + fOil + ' 個で1回で完了' : 'シリコンオイル: 回収してポーションを ' + fOil + ' 個に減らせば、1回で終わる';
-      s = 'オイル回収 (約4.8秒) と、ポーションを最後に買う分 (約0.7秒) がかかります。' + noTxt;
+      s = 'ポーションは最後に買います。' + noTxt;
     } else if (qNo.stage === 'C') {
       box.className = 'box warn'; t = 'シリコンオイル: 回収しても1回では終わらない (回収しなくても、2回目の買い物で足ります)';
       s = 'オイルなし: 魔神のタリスマン売却+2回目の買い物で ' + fmt(qNo.diff + C.tal) + ' 余ります。';
