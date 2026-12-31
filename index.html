@@ -577,8 +577,8 @@
       first: first, second: second, potFirst: potFirst, fewN: fewN, few: few, talSold: talSold, leftover: leftover,
       sellEff: res.sell, tailIgnored: ignored, tailsNeeded: tailsNeeded, short0: short0, stage0: res0.stage, shortSet: -res0.diff };
   }
-  // 9章で魔神のタリスマンを売ったかは、いつも9章の判定に合わせる (11章の所持ギルを9章から引き継がず手で入れているときも同じ。自分で決める必要はない)
-  function talSold9() { return calc9().talSold; }
+  // 9章で魔神のタリスマンを売ったかは、9章から引き継ぐときだけ反映する (手入力のときは11章のチェックで決める)
+  function talSold9() { return !!S.link && calc9().talSold; }
   function sellOn(i) { return !!S.sell[i] && !(i === 1 && talSold9()); }
   function effBase11() { return S.link ? calc9().leftover : S.base11; }
   function sellSum() {
@@ -961,7 +961,7 @@
     $('in9fix').textContent = fixed9().toLocaleString() + ' Gil';
     var tsold = talSold9();
     document.querySelectorAll('[data-sell]').forEach(function (el) { var i = +el.getAttribute('data-sell'); el.checked = sellOn(i); el.disabled = (i === 1 && tsold); });
-    $('talNote').textContent = tsold ? '← 9章で売却済み (9章の判定に合わせて自動)' : '← 9章では売らない判定';
+    $('talNote').textContent = tsold ? '← 9章で売却済み' : '';
     if (S.bio !== 'hone' && S.bio !== 'kiba') S.bio = S.bioBase === 'kiba' ? 'kiba' : 'hone'; // 以前の版で牙41を選んだまま保存されていた場合
     // 牙41の案内と「牙41を使わない」のチェックは、牙41で買えるとき (ギルに余裕があるとき) だけ出す
     var can41 = calc9raw('kiba41').stage0 === 'B';
@@ -1022,8 +1022,8 @@
 
   /* ---------- イベント ---------- */
   var resetTimer = null;
-  // 手入力に切り替えるとき: 9章の余りを入力欄に写す (魔神のタリスマンは、手入力のときも9章の判定に合わせて自動で決まる)
-  function takeManual() { if (S.link) { var c = calc9(); S.base11 = c.leftover; S.link = false; } }
+  // 手入力に切り替えるとき: 9章の余りを入力欄に写し、9章で魔神のタリスマンを売っていたら11章のタリスマンのチェックを外しておく
+  function takeManual() { if (S.link) { var c = calc9(); S.base11 = c.leftover; if (c.talSold) S.sell[1] = 0; S.link = false; } }
 
   document.addEventListener('focusin', function (e) {
     var el = e.target;
@@ -1032,7 +1032,7 @@
   document.addEventListener('input', function (e) {
     var k = e.target.getAttribute && e.target.getAttribute('data-bind');
     if (!k) return;
-    if (k === 'base11' && S.link) { S.link = false; }
+    if (k === 'base11' && S.link) { if (calc9().talSold) S.sell[1] = 0; S.link = false; }
     S[k] = num(e.target.value);
     render();
   });
