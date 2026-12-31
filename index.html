@@ -272,7 +272,7 @@
 
       <label class="opt" id="spicaOpt" style="margin:12px 0 4px;"><span id="spicaLbl">スピカ回収・売却 (+7,250G / 9章1回目の買い物)</span><input type="checkbox" data-chk="spica"></label>
       <div class="note" id="spicaHint" style="margin:0 0 8px;line-height:1.6;"></div>
-      <div class="sec secbtn" style="margin-top:16px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="9" hidden title="ドロップの一覧から、控えてある所持ギルと、クレジットチップ・プレミアムチップ・レーヴェのドロップの数を入れます。押したあとは、次に店を開くまで、落ちた分が自動で入ります">ドロップから取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
+      <div class="sec secbtn" style="margin-top:16px;"><span>ドロップ</span><span class="secbtns"><button class="link imp" data-imp="9" hidden title="ドロップの一覧から、控えてある所持ギルと、クレジットチップ・プレミアムチップ・レーヴェのドロップ・フェニックスの尾の数を入れます（フェニックスの尾は、一覧の数に「回収した」のチェックの数を足します）。押したあとは、次に店を開くまで、落ちた分が自動で入ります">ドロップから取り込む</button><button class="link reset" data-reset="1">全部リセット</button></span></div>
       <div class="note impmsg" data-impmsg="9" hidden></div>
       <div class="grid" style="margin-bottom:4px;">
         <div><span class="lbl">クレジットチップ (@500G)</span>
@@ -1096,6 +1096,10 @@
       // レーヴェは1体なので、どちらか1個まで (両方あるときは高い圧電素子にする)
       S.piezo = q('圧電素子') > 0; S.gyro = !S.piezo && q('ジャイロセンサー') > 0;
       out.push(S.piezo ? '圧電素子 あり' : S.gyro ? 'ジャイロセンサー あり' : 'レーヴェのドロップ なし');
+      // フェニックスの尾: 一覧にある数 (敵が落とした分など) に、下の「回収した」のチェックの数を足す
+      var pl = q('フェニックスの尾'), pc = (S.ph7a ? 1 : 0) + (S.ph9a ? 1 : 0);
+      S.phoenix = pl + pc;
+      out.push('フェニックスの尾 ' + S.phoenix + (pc ? '（一覧 ' + pl + '＋回収のチェック ' + pc + '）' : ''));
     }
     return { text: out.join('・'), over: over };
   }
